@@ -1,0 +1,3 @@
+apps-script/
+*.gs
+.DS_Store

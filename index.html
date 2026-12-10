@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Salidas de Almacén</title>
+<meta name="claude:search" content="Prototipo de app móvil para reemplazar el talonario físico de salidas de almacén en una obra de construcción. Quien otorga crea la salida con centro de costo, actividad y materiales; el residente la autoriza; el almacenista la entrega y la marca como imputada en SAO. Letra grande, pestañas abajo, modo demostración con datos de ejemplo.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Salidas">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#221543">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* VOZ: herramienta de obra, clara y sin adornos, para gente con prisa y guantes.
+   IDEA: el talonario de salidas, pero en el celular, como una extensión de SAO: cada salida es un desprendible con su número.
+   IMAGEN: el desprendible con encabezado morado, borde punteado verde lima y la tabla de cantidad, unidad y material.
+   COLOR Y LETRA: los de la web de SAO (verde lima #86bc25, morado oscuro #221543, negro y blanco); estados en colores fijos; letra del sistema, grande.
+   DISTRIBUCIÓN: una sola columna, pestañas abajo al alcance del pulgar. */
+:root{
+  --marca:#221543;--lima:#86bc25;--lima2:#6f9e1a;--sobrelima:#14101f;--boton2:#3b2c73;
+  --acento:#3b2c73;--acentobg:#ebe7f6;--chipon:#221543;--chipontx:#ffffff;
+  --bg:#f2f2f5;--card:#ffffff;--ink:#17131f;--muted:#5a5568;--line:#d9d6e0;--suave:#f6f5f9;
+  --ok:#1b7a43;--okbg:#dcf3e5;--warn:#8a5a00;--warnbg:#fff0c7;--bad:#b42318;--badbg:#fde2df;
+  --info:#164f86;--infobg:#dbeafb;--gris:#4b5563;--grisbg:#e5e7eb;--sao:#221543;--saobg:#e4e0f1;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#110f19;--card:#1b1827;--ink:#ece9f4;--muted:#a7a1b8;--line:#322d45;--suave:#221e31;
+  --acento:#c6b8f6;--acentobg:#2a2442;--chipon:#86bc25;--chipontx:#14101f;
+  --okbg:#123826;--ok:#6fdc9c;--warnbg:#3b2f0c;--warn:#ffd36b;--badbg:#401614;--bad:#ff8f84;
+  --infobg:#132f4c;--info:#8cc2ff;--grisbg:#2a2733;--gris:#c2c0cb;--saobg:#2c2449;--sao:#cdbfff;color-scheme:dark}}
+:root[data-theme=dark]{
+  --bg:#110f19;--card:#1b1827;--ink:#ece9f4;--muted:#a7a1b8;--line:#322d45;--suave:#221e31;
+  --acento:#c6b8f6;--acentobg:#2a2442;--chipon:#86bc25;--chipontx:#14101f;
+  --okbg:#123826;--ok:#6fdc9c;--warnbg:#3b2f0c;--warn:#ffd36b;--badbg:#401614;--bad:#ff8f84;
+  --infobg:#132f4c;--info:#8cc2ff;--grisbg:#2a2733;--gris:#c2c0cb;--saobg:#2c2449;--sao:#cdbfff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;
+  padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body.sin-nav{padding-bottom:env(safe-area-inset-bottom)}
+body.con-modal{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+#cab{position:sticky;top:0;z-index:20;background:var(--marca);color:#fff;border-bottom:4px solid var(--lima);padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
+.cab-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.cab-t{flex:1}
+.cab-t b{display:block;font-size:21px;line-height:1.15}
+.cab-t span{font-size:15px;opacity:.85}
+.pill{border:0;border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px;font-weight:600;background:rgba(255,255,255,.14);color:#fff;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.pill i{width:10px;height:10px;border-radius:50%;background:#5fe39a;display:inline-block}
+.pill.esp i{background:#ffc44d}.pill.mal i{background:#ff7a6b}
+.icono{border:0;background:rgba(255,255,255,.14);color:#fff;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-left)) 24px max(14px,env(safe-area-inset-right))}
+h1{font-size:28px;line-height:1.1;margin:6px 0 14px}
+h2{font-size:21px;margin:22px 0 10px}
+p{margin:0 0 12px}
+.muted{color:var(--muted)}
+.chico{font-size:15px}
+.tarjeta{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.paso{font-size:15px;font-weight:700;color:var(--muted);margin:0 0 8px}
+label{display:block;font-weight:600;margin:0 0 6px}
+input[type=text],input[type=password],input[type=search],input[type=date],input:not([type]),select,textarea{
+  width:100%;min-height:56px;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;font-size:20px}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--lima2);outline-offset:1px}
+.btn{border:0;border-radius:14px;min-height:56px;padding:12px 18px;font-size:19px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center}
+.btn.pri{background:var(--lima);color:var(--sobrelima)}.btn.pri:active{background:var(--lima2)}
+.btn.azul{background:var(--boton2);color:#fff}
+.btn.sec{background:var(--suave);color:var(--ink);border:2px solid var(--line)}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.peligro{background:var(--bad);color:#fff}
+.btn.ancho{width:100%}
+.btn[disabled]{opacity:.5}
+.fila2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fila{display:flex;gap:10px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:2px solid var(--line);background:var(--card);border-radius:999px;min-height:48px;padding:8px 16px;font-size:17px;font-weight:600;cursor:pointer}
+.chip.on{background:var(--chipon);border-color:var(--chipon);color:var(--chipontx)}
+.opciones{display:grid;gap:8px}
+.op{width:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;min-height:56px;padding:10px 14px;cursor:pointer;font-size:18px}
+.op b{font-weight:700}
+.op small{display:block;color:var(--muted);font-size:14px}
+.op.on{border-color:var(--acento);background:var(--acentobg)}
+.elegida{display:flex;gap:10px;align-items:center;border:2px solid var(--acento);background:var(--acentobg);border-radius:14px;padding:12px 14px}
+.elegida div{flex:1}
+.item{border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--suave)}
+.item-f{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:8px;align-items:end}
+.quitar{border:0;background:var(--badbg);color:var(--bad);width:56px;height:56px;border-radius:12px;font-size:26px;cursor:pointer}
+.sal{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--gris);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer}
+.sal span{display:block}
+.sal .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sal .num{font-size:22px;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+.sal .act{font-weight:600;margin-top:4px}
+.sal .meta,.sal .pie{color:var(--muted);font-size:15px}
+.sal .its{font-size:16px;margin:4px 0}
+.sal.e-pa{border-left-color:#e8a200}.sal.e-au{border-left-color:#2f6fb0}.sal.e-en{border-left-color:var(--ok)}
+.sal.e-sa{border-left-color:var(--marca)}.sal.e-re{border-left-color:var(--bad)}.sal.e-an{border-left-color:#9aa3ad}
+.estado{display:inline-block;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700;white-space:nowrap}
+.e-pa .estado,.estado.e-pa{background:var(--warnbg);color:var(--warn)}
+.estado.e-au{background:var(--infobg);color:var(--info)}
+.estado.e-en{background:var(--okbg);color:var(--ok)}
+.estado.e-sa{background:var(--saobg);color:var(--sao)}
+.estado.e-re{background:var(--badbg);color:var(--bad)}
+.estado.e-an{background:var(--grisbg);color:var(--gris)}
+.pend{color:var(--warn);font-weight:700}
+.acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-4px 0 16px}
+.vacio{text-align:center;color:var(--muted);padding:34px 10px}
+.numgrande{font-size:44px;font-weight:800;line-height:1;margin:6px 0 10px;letter-spacing:.5px}
+.aviso{border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:16px}
+.aviso.demo{background:var(--warnbg);color:var(--warn)}
+.aviso.info{background:var(--infobg);color:var(--info)}
+.aviso.mal{background:var(--badbg);color:var(--bad)}
+.datos{display:grid;grid-template-columns:8.5em 1fr;gap:6px 12px;margin:10px 0 14px;font-size:17px}
+.datos dt{color:var(--muted)}.datos dd{margin:0;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:17px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:14px;color:var(--muted);font-weight:700}
+td.n,th.n{text-align:right;white-space:nowrap}
+.linea{list-style:none;padding:0;margin:0 0 14px}
+.linea li{padding:6px 0 6px 18px;position:relative;font-size:16px}
+.linea li::before{content:"";position:absolute;left:2px;top:14px;width:9px;height:9px;border-radius:50%;background:var(--lima)}
+.com{background:var(--suave);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:16px}
+.com b{display:block;font-size:14px;color:var(--muted)}
+.resumen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.resumen div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.resumen b{display:block;font-size:26px}
+.resumen span{font-size:13px;color:var(--muted)}
+.lista-adm .op{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.marca{display:flex;align-items:center;gap:12px;min-height:56px;border:2px solid var(--line);border-radius:12px;padding:8px 14px;margin-bottom:8px;font-weight:600;cursor:pointer}
+.marca input{width:26px;height:26px;flex:none}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:6px max(6px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-right))}
+#nav:empty{display:none}
+.nav-in{max-width:760px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.tab{border:0;background:none;border-radius:12px;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;position:relative;padding:4px 2px}
+.tab svg{width:26px;height:26px}
+.tab.on{color:var(--acento);background:var(--acentobg)}
+.tab .n{position:absolute;top:4px;right:calc(50% - 26px);background:var(--lima);color:var(--sobrelima);font-weight:800;border-radius:999px;font-size:12px;min-width:20px;height:20px;padding:0 5px;display:grid;place-items:center}
+.fondo{position:fixed;inset:0;z-index:50;background:rgba(5,12,20,.55);display:flex;align-items:flex-end;justify-content:center}
+.hoja{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));position:relative}
+.cerrar{position:sticky;top:0;float:right;border:0;background:var(--grisbg);color:var(--ink);width:44px;height:44px;border-radius:50%;font-size:26px;cursor:pointer;z-index:2}
+.conf{font-size:20px;font-weight:600;margin:6px 50px 18px 0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:60;display:grid;gap:8px;width:min(92vw,520px)}
+.t{background:#221543;color:#fff;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.t.error{background:#b42318}.t.ok{background:#1b7a43}.t.nuevo{background:var(--lima);color:var(--sobrelima);font-size:18px;font-weight:800;border:3px solid #221543}
+/* Talonario: cada salida es un desprendible */
+.talon{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:14px;overflow:hidden}
+.talon-cab{background:var(--marca);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:3px dashed var(--lima)}
+.talon-cab b{font-size:17px;letter-spacing:1.5px}
+.talon-cab small{font-size:15px;opacity:.9}
+.talon-s{padding:14px 16px;border-bottom:1px solid var(--line)}
+.talon-s:last-child{border-bottom:0}
+.op-t{font-weight:400;font-size:14px}
+.estado.grande{font-size:17px;padding:6px 16px}
+.para{font-size:22px;margin:12px 0 6px}
+.lista-mat{list-style:none;padding:0;margin:0 0 12px;font-size:19px}
+.lista-mat li{padding:4px 0;border-bottom:1px dashed var(--line)}
+.firmas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.firmas div{border-top:2px solid var(--ink);padding-top:4px;font-size:15px;font-weight:600}
+.firmas small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+.falta{display:inline-block;background:var(--badbg);color:var(--bad);border-radius:999px;padding:1px 8px;font-size:13px;font-weight:700}
+.sal.nueva{outline:4px solid var(--lima);outline-offset:-1px}
+.nueva-t{display:inline-block!important;background:var(--lima);color:var(--sobrelima);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800;margin-top:4px}
+.grupo .g-t{margin:0 0 8px}.grupo .g-t b{display:block;font-size:19px}.grupo .g-t small{color:var(--muted);font-size:14px}
+.grupo.incompleto{border-color:var(--bad)}
+.sal-mini{display:grid;gap:6px;margin-top:10px}
+.fila-sel{display:flex;gap:8px;align-items:center}
+.fila-sel .marca,.fila-sel .num-s{flex:1;margin:0}
+.fila-sel .btn{min-height:48px;padding:8px 14px;font-size:16px}
+.num-s{font-weight:700}
+.marca.chica{min-height:48px}
+.barra-lote{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));padding:8px 0;background:linear-gradient(transparent,var(--bg) 30%)}
+@media (prefers-reduced-motion:no-preference){.hoja{animation:sube .18s ease-out}@keyframes sube{from{transform:translateY(30px);opacity:.6}}}
+@media (max-width:420px){.datos{grid-template-columns:1fr}.datos dt{margin-top:6px}.numgrande{font-size:38px}}
+</style>
+</head>
+<body>
+<header id="cab"></header>
+<main id="app"><p class="muted">Cargando…</p></main>
+<nav id="nav"></nav>
+<div id="toast" aria-live="polite"></div>
+<datalist id="dl-und"><option value="und"><option value="bulto"><option value="kg"><option value="m"><option value="m²"><option value="m³"><option value="galón"><option value="litro"><option value="varilla"><option value="rollo"><option value="caja"><option value="paquete"><option value="lámina"><option value="par"><option value="global"></datalist>
+<datalist id="dl-mat"></datalist>
+<datalist id="dl-rec"></datalist>
+<script>
+// ===================== NÚCLEO COMPARTIDO =====================
+// Esta parte está copiada IGUAL en index.html y en Code.gs.
+// Aquí están las reglas: quién puede hacer qué y cómo cambia cada salida.
+// Si cambias una regla, cópiala en los dos archivos.
+var ESTADOS = ['Por autorizar', 'Autorizada', 'Rechazada', 'Entregada', 'Imputada SAO', 'Anulada'];
+var ROLES = ['Maestro', 'SISO', 'Residente', 'Director', 'Almacenista', 'Costos', 'Administrador'];
+var PERMISOS = {
+  'Maestro':       ['otorgar', 'simple'],
+  'SISO':          ['otorgar', 'simple'],
+  'Residente':     ['otorgar', 'autorizar', 'corregir', 'consultar', 'consolidado', 'equipo'],
+  'Director':      ['otorgar', 'autorizar', 'corregir', 'consultar', 'consolidado', 'equipo'],
+  'Almacenista':   ['entregar', 'imputar', 'corregir', 'consultar', 'consolidado'],
+  'Costos':        ['corregir', 'imputar', 'consultar', 'consolidado', 'equipo', 'admin'],
+  'Administrador': ['corregir', 'imputar', 'consultar', 'consolidado', 'equipo', 'admin']
+};
+// Con "equipo" (residente y director) se manejan solo estas personas; el administrador maneja a todos.
+var ROLES_EQUIPO = ['Maestro', 'SISO', 'Almacenista'];
+var TABLAS = {
+  personas:    ['id', 'codigo', 'nombre', 'rol', 'clave_hash', 'admin', 'visto_bueno', 'activo', 'act', 'act_por'],
+  salidas:     ['id', 'numero', 'fecha', 'creador_id', 'creador', 'centro', 'actividad_cod', 'actividad', 'recibe', 'nota',
+                'estado', 'autorizo', 'f_autorizo', 'motivo', 'entrego', 'f_entrego', 'obs_entrega', 'imputo', 'f_imputo', 'sao', 'act', 'act_por'],
+  items:       ['id', 'salida_id', 'numero', 'material', 'unidad', 'cant', 'cant_ent', 'obs'],
+  comentarios: ['id', 'salida_id', 'numero', 'fecha', 'persona', 'texto'],
+  actividades: ['codigo', 'nombre', 'centro', 'activa'],
+  centros:     ['codigo', 'nombre', 'activo']
+};
+var LLAVES = { personas: 'id', salidas: 'id', items: 'id', comentarios: 'id', actividades: 'codigo', centros: 'codigo' };
+
+function permisos(p) {
+  var l = (PERMISOS[p.rol] || []).slice();
+  if (p.admin) ['corregir', 'imputar', 'consultar', 'consolidado', 'equipo', 'admin'].forEach(function (x) { if (l.indexOf(x) < 0) l.push(x); });
+  return l;
+}
+// ¿Esta persona (p) puede ver y editar a la persona (o)?
+function manejaPersona(p, o) {
+  if (puede(p, 'admin')) return true;
+  return puede(p, 'equipo') && ROLES_EQUIPO.indexOf(o.rol) >= 0 && !o.admin;
+}
+function quedaAdmin(lista) {
+  return lista.some(function (x) { return x.activo && puede(x, 'admin'); });
+}
+function puede(p, x) { return permisos(p).indexOf(x) >= 0; }
+function veSalida(p, s) {
+  return puede(p, 'consultar') || puede(p, 'autorizar') || puede(p, 'entregar') || s.creador_id === p.id;
+}
+function txt(v, max) { return String(v == null ? '' : v).trim().slice(0, max || 200); }
+function aNumero(v) {
+  var t = String(v == null ? '' : v).trim().replace(',', '.');
+  if (t === '') return NaN;
+  var n = Number(t);
+  return isFinite(n) ? n : NaN;
+}
+function buscar(lista, campo, valor) {
+  for (var i = 0; i < lista.length; i++) if (lista[i][campo] === valor) return lista[i];
+  return null;
+}
+function publica(p) {
+  return { id: p.id, codigo: p.codigo, nombre: p.nombre, rol: p.rol, admin: !!p.admin, visto_bueno: !!p.visto_bueno, activo: !!p.activo };
+}
+
+// Aplica una acción sobre los datos. Primero revisa todo y solo después cambia.
+function aplicarAccion(db, a, p, h, suc, reg) {
+  var d = a.datos || {}, t = a.tipo, s = null, i;
+  function err(m) { return { ok: false, error: m }; }
+  function tocar(x) { x.act = h.ahora; x.act_por = p.nombre; suc.salidas[x.id] = x; }
+  function log(x, det) {
+    reg.push({ fecha: h.fechaLocal, aid: a.aid, persona: p.nombre, accion: t, numero: x ? x.numero : '', detalle: txt(det, 500) });
+  }
+  function itemsDe(id) { return db.items.filter(function (x) { return x.salida_id === id; }); }
+  if (d.salida_id) {
+    s = buscar(db.salidas, 'id', d.salida_id);
+    if (!s) return err('No encontré esa salida.');
+    if (!veSalida(p, s)) return err('No tienes acceso a esa salida.');
+  }
+  switch (t) {
+    case 'crear': {
+      if (!puede(p, 'otorgar')) return err('No tienes permiso para otorgar salidas.');
+      var n = d.salida || {};
+      if (!n.id) return err('Falta el identificador de la salida.');
+      if (buscar(db.salidas, 'id', n.id)) return { ok: true, repetida: true };
+      var c = txt(n.centro, 40) ? buscar(db.centros, 'codigo', txt(n.centro, 40)) : null;
+      if (txt(n.centro, 40) && (!c || !c.activo)) return err('Ese centro de costo no existe o está inactivo.');
+      if (!c && !puede(p, 'simple')) return err('Escoge el centro de costo.');
+      if (!txt(n.actividad)) return err('Escoge la actividad.');
+      if (!txt(n.recibe)) return err('Escribe quién recoge el material.');
+      var its = (d.items || []).filter(function (x) { return txt(x.material) || txt(x.cant); });
+      if (!its.length) return err('Agrega al menos un material.');
+      if (its.length > 40) return err('Máximo 40 materiales por salida.');
+      for (i = 0; i < its.length; i++) {
+        if (!txt(its[i].material)) return err('Falta el nombre del material ' + (i + 1) + '.');
+        var q = aNumero(its[i].cant);
+        if (!(q > 0)) return err('Revisa la cantidad de "' + txt(its[i].material, 60) + '".');
+        if (!txt(its[i].unidad)) return err('Falta la unidad de "' + txt(its[i].material, 60) + '".');
+      }
+      var num = txt(n.numero, 30) || (p.codigo + '-' + String(Date.now()).slice(-5));
+      var base = num, k = 1;
+      while (buscar(db.salidas, 'numero', num)) { k++; num = base + String.fromCharCode(96 + k); }
+      var fecha = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(n.fecha || '') ? n.fecha : h.fechaLocal;
+      var auto = !p.visto_bueno;
+      s = {
+        id: txt(n.id, 60), numero: num, fecha: fecha, creador_id: p.id, creador: p.nombre, centro: c ? c.codigo : '',
+        actividad_cod: txt(n.actividad_cod, 40), actividad: txt(n.actividad, 200), recibe: txt(n.recibe, 80), nota: txt(n.nota, 500),
+        estado: auto ? 'Autorizada' : 'Por autorizar', autorizo: auto ? p.nombre + ' (al otorgar)' : '', f_autorizo: auto ? fecha : '',
+        motivo: '', entrego: '', f_entrego: '', obs_entrega: '', imputo: '', f_imputo: '', sao: ''
+      };
+      db.salidas.push(s); tocar(s);
+      its.forEach(function (x, j) {
+        var it = { id: s.id + '-' + (j + 1), salida_id: s.id, numero: num, material: txt(x.material, 120),
+          unidad: txt(x.unidad, 20), cant: aNumero(x.cant), cant_ent: '', obs: txt(x.obs, 200) };
+        db.items.push(it); suc.items[it.id] = it;
+      });
+      log(s, its.length + ' materiales · ' + s.actividad);
+      return { ok: true, numero: num, estado: s.estado };
+    }
+    case 'autorizar':
+      if (!puede(p, 'autorizar')) return err('No tienes permiso para autorizar.');
+      if (s.estado !== 'Por autorizar') return err('La salida ' + s.numero + ' ya está ' + s.estado.toLowerCase() + '.');
+      s.estado = 'Autorizada'; s.autorizo = p.nombre; s.f_autorizo = h.fechaLocal; tocar(s); log(s, '');
+      return { ok: true };
+    case 'rechazar':
+      if (!puede(p, 'autorizar')) return err('No tienes permiso para rechazar.');
+      if (s.estado !== 'Por autorizar' && s.estado !== 'Autorizada') return err('La salida ' + s.numero + ' ya está ' + s.estado.toLowerCase() + '.');
+      if (!txt(d.motivo)) return err('Escribe el motivo del rechazo.');
+      s.estado = 'Rechazada'; s.motivo = txt(d.motivo, 300); s.autorizo = p.nombre; s.f_autorizo = h.fechaLocal; tocar(s); log(s, s.motivo);
+      return { ok: true };
+    case 'anular':
+      if (!((s.creador_id === p.id && puede(p, 'otorgar')) || puede(p, 'autorizar'))) return err('Solo quien la otorgó o el residente pueden anularla.');
+      if (s.estado !== 'Por autorizar' && s.estado !== 'Autorizada') return err('Ya no se puede anular: está ' + s.estado.toLowerCase() + '.');
+      if (!txt(d.motivo)) return err('Escribe por qué se anula.');
+      s.estado = 'Anulada'; s.motivo = txt(d.motivo, 300); tocar(s); log(s, s.motivo);
+      return { ok: true };
+    case 'entregar': {
+      if (!puede(p, 'entregar')) return err('Solo el almacenista registra entregas.');
+      if (s.estado !== 'Autorizada') return err('La salida ' + s.numero + ' está ' + s.estado.toLowerCase() + ', no se puede entregar.');
+      var lista = itemsDe(s.id), dadas = {}, total = 0;
+      (d.items || []).forEach(function (x) { dadas[x.id] = x.cant_ent; });
+      for (i = 0; i < lista.length; i++) {
+        var v = dadas[lista[i].id] == null || dadas[lista[i].id] === '' ? 0 : aNumero(dadas[lista[i].id]);
+        if (!(v >= 0)) return err('Revisa la cantidad entregada de "' + lista[i].material + '".');
+        total += v;
+      }
+      if (!(total > 0)) return err('No hay nada entregado. Si no se entrega, que el residente la rechace.');
+      lista.forEach(function (x) {
+        var v = dadas[x.id] == null || dadas[x.id] === '' ? 0 : aNumero(dadas[x.id]);
+        x.cant_ent = v; suc.items[x.id] = x;
+      });
+      s.estado = 'Entregada'; s.entrego = p.nombre; s.f_entrego = h.fechaLocal; s.obs_entrega = txt(d.obs, 300); tocar(s); log(s, s.obs_entrega);
+      return { ok: true };
+    }
+    case 'imputar':
+      if (!puede(p, 'imputar')) return err('No tienes permiso para marcar la imputación en SAO.');
+      if (s.estado !== 'Entregada') return err('La salida ' + s.numero + ' está ' + s.estado.toLowerCase() + '; solo se imputan las entregadas.');
+      if (!s.centro || !s.actividad_cod) return err('A la salida ' + s.numero + ' le falta el centro de costo o el código de actividad. Corrígela antes de imputar.');
+      if (!txt(d.sao)) return err('Escribe el consecutivo de SAO.');
+      s.estado = 'Imputada SAO'; s.sao = txt(d.sao, 40); s.imputo = p.nombre; s.f_imputo = h.fechaLocal; tocar(s); log(s, 'SAO ' + s.sao);
+      return { ok: true };
+    case 'sin_material':
+      if (!puede(p, 'entregar')) return err('Solo el almacenista puede decir que no hay material.');
+      if (s.estado !== 'Autorizada') return err('La salida ' + s.numero + ' está ' + s.estado.toLowerCase() + '.');
+      if (!txt(d.motivo)) return err('Escribe qué material falta.');
+      s.estado = 'Rechazada'; s.motivo = 'Sin material en almacén: ' + txt(d.motivo, 280); s.autorizo = p.nombre; s.f_autorizo = h.fechaLocal; tocar(s); log(s, s.motivo);
+      return { ok: true };
+    case 'corregir': {
+      if (!puede(p, 'corregir')) return err('No tienes permiso para corregir la imputación.');
+      if (['Por autorizar', 'Autorizada', 'Entregada'].indexOf(s.estado) < 0) return err('Ya no se puede corregir: está ' + s.estado.toLowerCase() + '.');
+      var cc = buscar(db.centros, 'codigo', txt(d.centro, 40));
+      if (!cc) return err('Escoge el centro de costo.');
+      if (!txt(d.actividad)) return err('Escoge la actividad.');
+      var antes = s.centro + ' · ' + (s.actividad_cod ? s.actividad_cod + ' ' : '') + s.actividad;
+      s.centro = cc.codigo; s.actividad_cod = txt(d.actividad_cod, 40); s.actividad = txt(d.actividad, 200);
+      var ahora = s.centro + ' · ' + (s.actividad_cod ? s.actividad_cod + ' ' : '') + s.actividad;
+      var com = { id: txt(d.id, 60) || ('C' + h.ahora), salida_id: s.id, numero: s.numero, fecha: h.fechaLocal, persona: p.nombre,
+        texto: 'Cambió la imputación de "' + antes + '" a "' + ahora + '".' + (txt(d.razon) ? ' Motivo: ' + txt(d.razon, 200) : '') };
+      if (!buscar(db.comentarios, 'id', com.id)) { db.comentarios.push(com); suc.comentarios[com.id] = com; }
+      tocar(s); log(s, com.texto);
+      return { ok: true };
+    }
+    case 'comentar': {
+      if (!txt(d.texto)) return err('Escribe el comentario.');
+      if (!d.id) return err('Falta el identificador del comentario.');
+      if (buscar(db.comentarios, 'id', d.id)) return { ok: true, repetida: true };
+      var cm = { id: txt(d.id, 60), salida_id: s.id, numero: s.numero, fecha: h.fechaLocal, persona: p.nombre, texto: txt(d.texto, 600) };
+      db.comentarios.push(cm); suc.comentarios[cm.id] = cm; tocar(s); log(s, '');
+      return { ok: true };
+    }
+    case 'persona_guardar': {
+      if (!puede(p, 'admin') && !puede(p, 'equipo')) return err('No tienes permiso para manejar a las personas.');
+      var x = d.persona || {}, cod = txt(x.codigo, 8).toUpperCase();
+      if (!txt(x.nombre)) return err('Escribe el nombre.');
+      if (!/^[A-Z0-9]{1,8}$/.test(cod)) return err('El código lleva solo letras y números, sin espacios (por ejemplo M1).');
+      if (ROLES.indexOf(x.rol) < 0) return err('Escoge el rol.');
+      var ex = x.id ? buscar(db.personas, 'id', x.id) : null;
+      if (ex && !manejaPersona(p, ex)) return err('No puedes cambiar a ' + ex.nombre + '. Habla con el administrador.');
+      if (!puede(p, 'admin') && (ROLES_EQUIPO.indexOf(x.rol) < 0 || x.admin)) return err('Solo puedes dar los roles ' + ROLES_EQUIPO.join(', ') + '. Los demás los da el administrador.');
+      var otro = buscar(db.personas, 'codigo', cod);
+      if (otro && (!ex || otro.id !== ex.id)) return err('El código ' + cod + ' ya es de ' + otro.nombre + '.');
+      var clave = txt(d.clave, 20);
+      if (!ex && !clave) return err('Ponle una clave a la persona nueva.');
+      if (clave && !/^\d{4,8}$/.test(clave)) return err('La clave debe tener de 4 a 8 números.');
+      var nuevoAdmin = puede(p, 'admin') ? !!x.admin : false;
+      if (ex && ex.id === p.id && (x.activo === false || !puede({ rol: x.rol, admin: nuevoAdmin }, 'admin') && puede(p, 'admin'))) return err('No puedes quitarte a ti mismo la administración ni desactivarte.');
+      var prueba = db.personas.filter(function (y) { return !ex || y.id !== ex.id; }).concat([{ rol: x.rol, admin: nuevoAdmin, activo: x.activo !== false }]);
+      if (puede(p, 'admin') && !quedaAdmin(prueba)) return err('Tiene que quedar al menos un administrador activo.');
+      var per = ex || { id: txt(x.id, 40) || ('P' + h.ahora.replace(/\D/g, '').slice(-10)), clave_hash: '' };
+      per.codigo = cod; per.nombre = txt(x.nombre, 80); per.rol = x.rol;
+      per.admin = nuevoAdmin; per.visto_bueno = !!x.visto_bueno; per.activo = x.activo !== false;
+      if (clave && h.hash) per.clave_hash = h.hash(per.id, clave);
+      per.act = h.ahora; per.act_por = p.nombre;
+      if (!ex) db.personas.push(per);
+      suc.personas[per.id] = per;
+      reg.push({ fecha: h.fechaLocal, aid: a.aid, persona: p.nombre, accion: t, numero: '',
+        detalle: per.nombre + ' (' + per.codigo + ', ' + per.rol + ')' + (clave ? ' con clave nueva' : '') });
+      return { ok: true };
+    }
+    case 'persona_eliminar': {
+      if (!puede(p, 'admin')) return err('Solo el administrador o costos pueden eliminar personas.');
+      var del = buscar(db.personas, 'id', txt(d.persona_id, 40));
+      if (!del) return { ok: true, repetida: true };
+      if (del.id === p.id) return err('No puedes eliminarte a ti mismo.');
+      if (!quedaAdmin(db.personas.filter(function (y) { return y.id !== del.id; }))) return err('Tiene que quedar al menos un administrador activo.');
+      db.personas = db.personas.filter(function (y) { return y.id !== del.id; });
+      del._borrar = true; suc.personas[del.id] = del;
+      reg.push({ fecha: h.fechaLocal, aid: a.aid, persona: p.nombre, accion: t, numero: '', detalle: del.nombre + ' (' + del.codigo + ', ' + del.rol + ')' });
+      return { ok: true };
+    }
+    case 'centro_guardar': {
+      if (!puede(p, 'admin')) return err('Solo el administrador maneja los centros de costo.');
+      var cg = txt((d.centro || {}).codigo, 40), cn = txt((d.centro || {}).nombre, 120);
+      if (!cg || !cn) return err('Escribe el código y el nombre del centro de costo.');
+      var ce = buscar(db.centros, 'codigo', cg);
+      if (!ce) { ce = { codigo: cg }; db.centros.push(ce); }
+      ce.nombre = cn; ce.activo = (d.centro || {}).activo !== false; suc.centros[cg] = ce;
+      reg.push({ fecha: h.fechaLocal, aid: a.aid, persona: p.nombre, accion: t, numero: '', detalle: cg + ' ' + cn });
+      return { ok: true };
+    }
+    case 'actividad_guardar':
+    case 'actividades_importar': {
+      if (!puede(p, 'admin')) return err('Solo el administrador maneja las actividades.');
+      var lst = t === 'actividad_guardar' ? [d.actividad || {}] : (d.lista || []);
+      if (!lst.length) return err('No hay actividades para guardar.');
+      if (lst.length > 3000) return err('Máximo 3000 actividades por vez.');
+      for (i = 0; i < lst.length; i++) {
+        if (!txt(lst[i].codigo) || !txt(lst[i].nombre)) return err('Cada actividad necesita código y nombre (revisa la fila ' + (i + 1) + ').');
+        if (txt(lst[i].centro) && !buscar(db.centros, 'codigo', txt(lst[i].centro, 40))) return err('El centro "' + txt(lst[i].centro) + '" no existe.');
+      }
+      lst.forEach(function (y) {
+        var cd = txt(y.codigo, 40), ac = buscar(db.actividades, 'codigo', cd);
+        if (!ac) { ac = { codigo: cd }; db.actividades.push(ac); }
+        ac.nombre = txt(y.nombre, 200); ac.centro = txt(y.centro, 40); ac.activa = y.activa !== false; suc.actividades[cd] = ac;
+      });
+      reg.push({ fecha: h.fechaLocal, aid: a.aid, persona: p.nombre, accion: t, numero: '', detalle: lst.length + ' actividades' });
+      return { ok: true, cantidad: lst.length };
+    }
+  }
+  return err('Acción desconocida: ' + t);
+}
+
+// Revisa la clave, aplica las acciones pendientes y devuelve los datos nuevos.
+function procesar(db, req, h) {
+  var cod = txt(req.codigo, 20).toUpperCase();
+  if (h.bloqueado && h.bloqueado(cod)) return { resp: { ok: false, auth: true, error: 'Demasiados intentos fallidos. Espera 10 minutos.' } };
+  var p = buscar(db.personas, 'codigo', cod);
+  if (!p || !p.clave_hash || h.hash(p.id, txt(req.clave, 20)) !== p.clave_hash) {
+    if (h.fallo) h.fallo(cod);
+    return { resp: { ok: false, auth: true, error: 'Código o clave incorrectos.' } };
+  }
+  if (!p.activo) return { resp: { ok: false, auth: true, error: 'Tu usuario está desactivado. Habla con el administrador.' } };
+  var suc = {}, k, reg = [], resultados = [];
+  for (k in TABLAS) suc[k] = {};
+  (req.acciones || []).slice(0, 50).forEach(function (a) {
+    if (!a || !a.aid) return;
+    if (h.yaProcesada && h.yaProcesada(a.aid)) { resultados.push({ aid: a.aid, tipo: a.tipo, ok: true, repetida: true }); return; }
+    var r;
+    try { r = aplicarAccion(db, a, p, h, suc, reg); } catch (e) { r = { ok: false, error: 'Error inesperado: ' + (e && e.message || e) }; }
+    r.aid = a.aid; r.tipo = a.tipo; resultados.push(r);
+    if (r.ok && h.marcar) h.marcar(a.aid);
+  });
+  p = buscar(db.personas, 'id', p.id);
+  var desde = txt(req.desde, 40), limite = desde || h.hace120;
+  var sal = db.salidas.filter(function (s) { return veSalida(p, s) && String(s.act) > limite; });
+  var ids = {};
+  sal.forEach(function (s) { ids[s.id] = 1; });
+  var uso = {};
+  db.salidas.forEach(function (s) {
+    if (s.estado !== 'Anulada' && s.estado !== 'Rechazada' && s.actividad_cod) uso[s.actividad_cod] = (uso[s.actividad_cod] || 0) + 1;
+  });
+  var datos = {
+    completo: !desde,
+    salidas: sal,
+    items: db.items.filter(function (x) { return ids[x.salida_id]; }),
+    comentarios: db.comentarios.filter(function (x) { return ids[x.salida_id]; }),
+    actividades: db.actividades.map(function (x) { return { codigo: x.codigo, nombre: x.nombre, centro: x.centro || '', activa: !!x.activa, uso: uso[x.codigo] || 0 }; }),
+    centros: db.centros.map(function (x) { return { codigo: x.codigo, nombre: x.nombre, activo: !!x.activo }; })
+  };
+  if (puede(p, 'admin') || puede(p, 'equipo')) datos.personas = db.personas.filter(function (x) { return manejaPersona(p, x); }).map(publica);
+  return {
+    resp: { ok: true, ahora: h.ahora, persona: publica(p), permisos: permisos(p), resultados: resultados, datos: datos },
+    sucias: suc, registro: reg
+  };
+}
+// =================== FIN DEL NÚCLEO COMPARTIDO ===================
+
+</script>
+<script>
+// ===================== APP (pantallas) =====================
+// Salidas de Almacén · versión 0.2 (prototipo, roles por pantalla, colores de SAO)
+{
+const VERSION = '0.2.0';
+// Dentro de una vista previa (marco) no se pueden descargar archivos: ahí solo se ofrece copiar.
+const enMarco = (() => { try { return window.top !== window; } catch (e) { return true; } })();
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const uid = p => (p || '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const dos = n => String(n).padStart(2, '0');
+function fechaLocal(d) { d = d || new Date(); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()) + ' ' + dos(d.getHours()) + ':' + dos(d.getMinutes()); }
+function hoyISO(d) { d = d || new Date(); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function hora12(h, m) { const hh = h % 12 || 12; return hh + ':' + dos(m) + (h < 12 ? ' a. m.' : ' p. m.'); }
+function cuando(f) {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(f || ''); if (!m) return f || '';
+  const d = new Date(+m[1], +m[2] - 1, +m[3]), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const dif = Math.round((hoy - d) / 864e5), hr = hora12(+m[4], +m[5]);
+  if (dif === 0) return 'hoy ' + hr; if (dif === 1) return 'ayer ' + hr;
+  return (+m[3]) + ' ' + MESES[+m[2] - 1] + ' ' + hr;
+}
+function fmt(n) { if (n === '' || n == null) return ''; const x = Number(n); return isFinite(x) ? x.toLocaleString('es-CO', { maximumFractionDigits: 3 }) : String(n); }
+function vacio() { return { salidas: [], items: [], comentarios: [], actividades: [], centros: [], personas: [] }; }
+
+// ---------- Guardado en el celular (con respaldo en memoria si falla) ----------
+const MEM = {}; let avisoGuardado = false;
+const S = {
+  get(k, d) { try { const v = localStorage.getItem('sa_' + k); if (v != null) return JSON.parse(v); } catch (e) {} return k in MEM ? MEM[k] : d; },
+  set(k, v) {
+    MEM[k] = v;
+    try { localStorage.setItem('sa_' + k, JSON.stringify(v)); return true; }
+    catch (e) { if (!avisoGuardado) { avisoGuardado = true; toast('No pude guardar en este celular. No cierres la app hasta que diga "Al día".', 'error', 8000); } return false; }
+  },
+  del(k) { delete MEM[k]; try { localStorage.removeItem('sa_' + k); } catch (e) {} }
+};
+
+// ---------- Estado ----------
+let cfg = S.get('cfg', { url: '', modo: '' });
+const K = n => (cfg.modo === 'demo' ? 'demo_' : 'real_') + n;
+let ses, base, cola, desde, ultima, borrador;
+function cargarEstado() {
+  ses = S.get(K('ses'), null); base = S.get(K('base'), vacio()); cola = S.get(K('cola'), []);
+  desde = S.get(K('desde'), ''); ultima = S.get(K('ultima'), ''); borrador = S.get(K('borrador'), null);
+}
+cargarEstado();
+let vista = vacio(), pendientes = new Set(), tab = S.get('tab', ''), sinSenal = false, sincronizando = false, errorSync = '';
+const ui = { mis: 'todas', alm: 'entregar', almQ: '', adm: 'personas', admQ: '', conv: 'lista', sel: new Set(), nuevas: new Set(), con: { desde: hoyISO(new Date(Date.now() - 30 * 864e5)), hasta: hoyISO(), estado: '', centro: '', q: '' }, hecha: null };
+function guardarTodo() {
+  S.set('cfg', cfg); S.set(K('ses'), ses); S.set(K('base'), base); S.set(K('cola'), cola);
+  S.set(K('desde'), desde); S.set(K('ultima'), ultima); S.set('tab', tab);
+}
+function guardarBorrador() { S.set(K('borrador'), borrador); }
+function hLocal() { return { ahora: new Date().toISOString(), fechaLocal: fechaLocal(), hash: () => 'local' }; }
+function nuevasSucias() { const s = {}; for (const k in TABLAS) s[k] = {}; return s; }
+function recalcular() {
+  const v = JSON.parse(JSON.stringify(base)); pendientes = new Set();
+  if (ses) cola.forEach(a => {
+    const suc = nuevasSucias();
+    try { const r = aplicarAccion(v, a, ses.persona, hLocal(), suc, []); if (r.ok) Object.keys(suc.salidas).forEach(id => pendientes.add(id)); } catch (e) {}
+  });
+  vista = v;
+}
+const P = x => !!ses && (ses.permisos || []).includes(x);
+const itemsDe = id => vista.items.filter(i => i.salida_id === id);
+const comsDe = id => vista.comentarios.filter(c => c.salida_id === id).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+const nombreCentro = c => { const x = vista.centros.find(z => z.codigo === c); return x ? x.nombre : c; };
+const CLASE = { 'Por autorizar': 'e-pa', 'Autorizada': 'e-au', 'Entregada': 'e-en', 'Imputada SAO': 'e-sa', 'Rechazada': 'e-re', 'Anulada': 'e-an' };
+const ESTADO_SIMPLE = { 'Por autorizar': 'Esperando visto bueno', 'Autorizada': 'Lista para recoger', 'Entregada': 'Entregada', 'Imputada SAO': 'Entregada', 'Rechazada': 'Rechazada', 'Anulada': 'Anulada' };
+const estadoTxt = s => (P('simple') ? ESTADO_SIMPLE[s.estado] : s.estado) + (parcial(s) ? ' · parcial' : '');
+const claseDe = s => (P('simple') && s.estado === 'Imputada SAO') ? 'e-en' : CLASE[s.estado];
+const parcial = s => (s.estado === 'Entregada' || s.estado === 'Imputada SAO') && itemsDe(s.id).some(i => Number(i.cant_ent) < Number(i.cant));
+
+// ---------- Avisos y ventanas ----------
+function toast(m, tipo, ms) {
+  const t = document.createElement('div'); t.className = 't ' + (tipo || ''); t.textContent = m;
+  $('#toast').appendChild(t); setTimeout(() => t.remove(), ms || (tipo === 'error' ? 6000 : 3000));
+}
+function modal(html, alCerrar) {
+  const f = document.createElement('div'); f.className = 'fondo';
+  f.innerHTML = '<div class="hoja" role="dialog" aria-modal="true"><button class="cerrar" aria-label="Cerrar">×</button><div class="hoja-c">' + html + '</div></div>';
+  document.body.appendChild(f); document.body.classList.add('con-modal');
+  let cerrado = false;
+  const cerrar = () => { if (cerrado) return; cerrado = true; f.remove(); if (!$('.fondo')) document.body.classList.remove('con-modal'); if (alCerrar) alCerrar(); };
+  f.addEventListener('click', e => { if (e.target === f || e.target.closest('.cerrar')) cerrar(); });
+  return { el: $('.hoja-c', f), cerrar, fondo: f };
+}
+function confirmar(texto, o) {
+  o = o || {};
+  return new Promise(ok => {
+    let r = false;
+    const m = modal('<p class="conf">' + esc(texto) + '</p><div class="fila2"><button class="btn sec" data-r="0">' + esc(o.no || 'Cancelar') + '</button><button class="btn ' + (o.peligro ? 'peligro' : 'pri') + '" data-r="1">' + esc(o.si || 'Sí') + '</button></div>', () => ok(r));
+    m.el.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { r = b.dataset.r === '1'; m.cerrar(); } });
+  });
+}
+function pedirTexto(titulo, etiqueta, o) {
+  o = o || {};
+  return new Promise(ok => {
+    let r = null;
+    const m = modal('<p class="conf">' + esc(titulo) + '</p><label for="pt">' + esc(etiqueta) + '</label><textarea id="pt" rows="3">' + esc(o.valor || '') + '</textarea><div class="fila2" style="margin-top:14px"><button class="btn sec" data-r="0">Cancelar</button><button class="btn ' + (o.peligro ? 'peligro' : 'pri') + '" data-r="1">' + esc(o.si || 'Listo') + '</button></div>', () => ok(r));
+    setTimeout(() => { const t = $('#pt', m.el); if (t) t.focus(); }, 60);
+    m.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-r]'); if (!b) return;
+      if (b.dataset.r === '1') { const v = $('#pt', m.el).value.trim(); if (!v) { toast('Escribe algo primero.', 'error'); return; } r = v; }
+      m.cerrar();
+    });
+  });
+}
+async function copiar(texto) {
+  try { await navigator.clipboard.writeText(texto); toast('Copiado.', 'ok'); return true; }
+  catch (e) {
+    const t = document.createElement('textarea'); t.value = texto; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (x) {} t.remove();
+    toast(ok ? 'Copiado.' : 'No pude copiar. Mantén presionado el texto para copiarlo.', ok ? 'ok' : 'error'); return ok;
+  }
+}
+
+// ---------- Conexión con el Apps Script ----------
+function jsonp(q) {
+  return new Promise((ok, mal) => {
+    const cb = 'sa_cb' + Date.now(), sc = document.createElement('script');
+    const t = setTimeout(() => { fin(); mal(new Error('Tiempo agotado')); }, 25000);
+    function fin() { clearTimeout(t); try { delete window[cb]; } catch (e) {} sc.remove(); }
+    window[cb] = d => { fin(); ok(d); };
+    sc.onerror = () => { fin(); mal(new Error('Sin conexión')); };
+    sc.src = cfg.url + (cfg.url.includes('?') ? '&' : '?') + 'callback=' + cb + '&p=' + encodeURIComponent(q);
+    document.head.appendChild(sc);
+  });
+}
+async function llamar(req) {
+  if (cfg.modo === 'demo') {
+    await espera(300);
+    if (S.get('demo_sinsenal', false)) throw new Error('Sin señal (simulado)');
+    return demoServidor(req);
+  }
+  if (!cfg.url) throw new Error('Falta configurar la conexión.');
+  try {
+    const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req), redirect: 'follow' });
+    if (!r.ok) throw new Error('El servidor respondió ' + r.status);
+    return await r.json();
+  } catch (e) {
+    if (navigator.onLine === false) throw e;
+    const q = JSON.stringify(req);
+    if (q.length > 6000) throw e;
+    return await jsonp(q); // respaldo si fetch falla por CORS
+  }
+}
+function integrar(d) {
+  if (!d) return;
+  if (d.completo) { base.salidas = d.salidas || []; base.items = d.items || []; base.comentarios = d.comentarios || []; }
+  else {
+    const ids = new Set((d.salidas || []).map(s => s.id));
+    base.salidas = base.salidas.filter(s => !ids.has(s.id)).concat(d.salidas || []);
+    base.items = base.items.filter(i => !ids.has(i.salida_id)).concat(d.items || []);
+    base.comentarios = base.comentarios.filter(c => !ids.has(c.salida_id)).concat(d.comentarios || []);
+  }
+  base.actividades = d.actividades || []; base.centros = d.centros || []; base.personas = d.personas || [];
+}
+async function sincronizar(completo) {
+  if (!ses || sincronizando) return;
+  sincronizando = true; pintarCab();
+  let otraVez = false;
+  try {
+    const lote = cola.slice(0, 30);
+    const r = await llamar({ tipo: 'sync', codigo: ses.codigo, clave: ses.clave, desde: completo ? '' : desde, acciones: lote });
+    sinSenal = false;
+    if (!r || !r.ok) {
+      errorSync = (r && r.error) || 'Error desconocido';
+      if (r && r.auth) { toast(errorSync, 'error', 8000); const cod = ses.codigo; ses = null; S.set(K('ultimoCodigo'), cod); guardarTodo(); render(); }
+      else toast('No se pudo sincronizar: ' + errorSync, 'error');
+      return;
+    }
+    errorSync = '';
+    const hechos = new Set(lote.map(a => a.aid));
+    cola = cola.filter(a => !hechos.has(a.aid));
+    const errores = (r.resultados || []).filter(x => !x.ok);
+    integrar(r.datos); desde = r.ahora; ultima = new Date().toISOString();
+    ses.persona = r.persona; ses.permisos = r.permisos;
+    if (errores.length) { errores.forEach(e => toast('No se guardó: ' + e.error, 'error', 8000)); desde = ''; otraVez = true; }
+    if (cola.length) otraVez = true;
+    guardarTodo(); recalcular(); revisarNuevas(); renderSuave();
+  } catch (e) {
+    sinSenal = true;
+  } finally {
+    sincronizando = false; pintarCab();
+    if (otraVez) setTimeout(() => sincronizar(!desde), 200);
+  }
+}
+function accion(tipo, datos, enLote) {
+  const a = { aid: uid('A'), tipo, datos, fecha: fechaLocal() };
+  const prueba = JSON.parse(JSON.stringify(vista));
+  let r;
+  try { r = aplicarAccion(prueba, a, ses.persona, hLocal(), nuevasSucias(), []); }
+  catch (e) { r = { ok: false, error: 'Error inesperado: ' + e.message }; }
+  if (!r.ok) { toast(r.error, 'error'); return null; }
+  cola.push(a); guardarTodo(); recalcular();
+  if (!enLote) { renderSuave(); sincronizar(); }
+  return r;
+}
+async function entrar(codigo, clave) {
+  codigo = String(codigo || '').trim().toUpperCase(); clave = String(clave || '').trim();
+  if (!codigo || !clave) throw new Error('Escribe tu código y tu clave.');
+  const r = await llamar({ tipo: 'sync', codigo, clave, desde: '', acciones: [] });
+  if (!r || !r.ok) throw new Error((r && r.error) || 'No se pudo entrar.');
+  const dueno = S.get(K('colaDueno'), '');
+  if (dueno && dueno !== r.persona.codigo) cola = [];
+  S.set(K('colaDueno'), r.persona.codigo);
+  ses = { codigo: r.persona.codigo, clave, persona: r.persona, permisos: r.permisos };
+  base = vacio(); integrar(r.datos); desde = r.ahora; ultima = new Date().toISOString(); tab = ''; ui.hecha = null; ui.nuevas.clear(); ui.sel.clear();
+  S.del(K('conocidas'));
+  guardarTodo(); recalcular(); revisarNuevas(); render();
+  if (cola.length) sincronizar();
+}
+async function salir() {
+  if (cola.length && !(await confirmar('Tienes ' + cola.length + ' cambio(s) sin enviar. Si sales ahora se pierden. ¿Salir de todas formas?', { si: 'Salir', peligro: true }))) return;
+  if (cola.length) cola = [];
+  document.querySelectorAll('.fondo').forEach(f => f.remove()); document.body.classList.remove('con-modal'); detalle = null;
+  ses = null; base = vacio(); desde = ''; borrador = null; ui.nuevas.clear(); ui.sel.clear(); ponerTitulo(); S.del(K('borrador')); guardarTodo(); recalcular(); render();
+}
+
+// ---------- Salidas nuevas en tiempo real (almacén y visto bueno) ----------
+let audio = null;
+function estadoVigilado() { return P('entregar') ? 'Autorizada' : P('autorizar') ? 'Por autorizar' : ''; }
+function revisarNuevas() {
+  if (!ses) return;
+  const est = estadoVigilado(); if (!est) return;
+  const ids = vista.salidas.filter(s => s.estado === est && s.creador_id !== ses.persona.id).map(s => s.id);
+  const previas = S.get(K('conocidas'), null);
+  S.set(K('conocidas'), ids);
+  if (!previas) return;
+  const nuevas = ids.filter(id => !previas.includes(id));
+  if (!nuevas.length) return;
+  nuevas.forEach(id => ui.nuevas.add(id));
+  const s = vista.salidas.find(x => x.id === nuevas[0]);
+  const que = est === 'Autorizada' ? 'para entregar' : 'por autorizar';
+  toast(nuevas.length === 1 ? 'Nueva salida ' + que + ': ' + s.numero + ' · recoge ' + s.recibe : nuevas.length + ' salidas nuevas ' + que, 'nuevo', 9000);
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+  pitido(); ponerTitulo();
+}
+function pitido() {
+  try {
+    if (!audio) return;
+    if (audio.state === 'suspended') audio.resume();
+    [0, 0.3].forEach(t => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; g.gain.value = 0.18; o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.18); });
+  } catch (e) {}
+}
+// El celular solo deja sonar después de que la persona toca la pantalla una vez.
+function prepararSonido() {
+  if (audio || !ses || !estadoVigilado()) return;
+  try { const A = window.AudioContext || window.webkitAudioContext; if (A) audio = new A(); } catch (e) {}
+}
+function ponerTitulo() { document.title = (ui.nuevas.size ? '(' + ui.nuevas.size + ') ' : '') + 'Salidas de Almacén'; }
+
+// ---------- Modo demostración: el mismo núcleo corre aquí, sin internet ----------
+function semillaDemo() {
+  const h = (id) => 'demo|' + id + '|1234';
+  const per = (id, codigo, nombre, rol, vb, admin) => ({ id, codigo, nombre, rol, clave_hash: h(id), admin: !!admin, visto_bueno: !!vb, activo: true, act: '', act_por: '' });
+  const db = vacio();
+  db.personas = [
+    per('P1', 'ADMIN', 'Sebas', 'Administrador', false, true),
+    per('P2', 'M1', 'Carlos Restrepo', 'Maestro', false),
+    per('P3', 'M2', 'Luis Gómez', 'Maestro', true),
+    per('P4', 'S1', 'Ana Ríos', 'SISO', true),
+    per('P5', 'RES', 'Andrés Mejía', 'Residente', false),
+    per('P6', 'ALM', 'Diego Ospina', 'Almacenista', false),
+    per('P7', 'COS', 'Paula Arango', 'Costos', false),
+    per('P8', 'DIR', 'Jorge Vélez', 'Director', false)
+  ];
+  db.centros = [
+    { codigo: 'TORRE1', nombre: 'Torre 1', activo: true }, { codigo: 'SOTANOS', nombre: 'Sótanos y parqueaderos', activo: true },
+    { codigo: 'URBAN', nombre: 'Urbanismo', activo: true }, { codigo: 'CAMP', nombre: 'Campamento y provisionales', activo: true }
+  ];
+  db.actividades = [
+    ['02.01', 'Excavación manual'], ['03.02', 'Concreto para zapatas'], ['04.05', 'Mampostería de muros en bloque'], ['05.01', 'Pañete de muros'],
+    ['06.03', 'Instalaciones hidrosanitarias'], ['07.01', 'Acero de refuerzo'], ['08.02', 'Formaleta de losas'], ['09.01', 'Seguridad y señalización'],
+    ['10.01', 'Aseo general de obra'], ['11.04', 'Impermeabilización de cubierta'], ['12.02', 'Andenes y sardineles', 'URBAN'], ['13.01', 'Mantenimiento de campamento', 'CAMP']
+  ].map(x => ({ codigo: x[0], nombre: x[1], centro: x[2] || '', activa: true }));
+  const ahora = Date.now(), f = hAtras => fechaLocal(new Date(ahora - hAtras * 36e5)), iso = hAtras => new Date(ahora - hAtras * 36e5).toISOString();
+  const sal = (id, num, hA, cre, cent, ac, rec, estado, extra, its) => {
+    const p = db.personas.find(x => x.id === cre), act = db.actividades.find(x => x.codigo === ac) || { codigo: '', nombre: ac };
+    db.salidas.push(Object.assign({ id, numero: num, fecha: f(hA), creador_id: p.id, creador: p.nombre, centro: cent, actividad_cod: act.codigo, actividad: act.nombre,
+      recibe: rec, nota: '', estado, autorizo: '', f_autorizo: '', motivo: '', entrego: '', f_entrego: '', obs_entrega: '', imputo: '', f_imputo: '', sao: '', act: iso(hA), act_por: p.nombre }, extra));
+    its.forEach((x, j) => db.items.push({ id: id + '-' + (j + 1), salida_id: id, numero: num, material: x[0], unidad: x[1], cant: x[2], cant_ent: x[3] == null ? '' : x[3], obs: '' }));
+  };
+  sal('D1', 'M1-DEMO-1', 1, 'P2', 'TORRE1', '04.05', 'Pedro Cardona', 'Por autorizar', {}, [['Cemento gris 50 kg', 'bulto', 10], ['Arena de pega', 'm³', 2]]);
+  sal('D2', 'S1-DEMO-1', 3, 'P4', 'TORRE1', '09.01', 'Marta Henao', 'Por autorizar', { nota: 'Para el cerramiento del piso 6' }, [['Cinta de señalización', 'rollo', 3], ['Guantes de vaquetilla', 'par', 6]]);
+  sal('D3', 'RES-DEMO-1', 5, 'P5', 'SOTANOS', '07.01', 'Óscar Muñoz', 'Autorizada', { autorizo: 'Andrés Mejía (al otorgar)', f_autorizo: f(5) }, [['Varilla 1/2" x 6 m', 'varilla', 40], ['Alambre negro calibre 18', 'kg', 15]]);
+  sal('D4', 'M2-DEMO-1', 26, 'P3', 'TORRE1', '05.01', 'Juan Zapata', 'Entregada', { autorizo: 'Andrés Mejía', f_autorizo: f(25), entrego: 'Diego Ospina', f_entrego: f(24) }, [['Cemento gris 50 kg', 'bulto', 8, 8], ['Arena de revoque', 'm³', 1.5, 1]]);
+  sal('D5', 'M1-DEMO-2', 50, 'P2', 'URBAN', '12.02', 'Pedro Cardona', 'Imputada SAO', { autorizo: 'Andrés Mejía', f_autorizo: f(49), entrego: 'Diego Ospina', f_entrego: f(48), imputo: 'Diego Ospina', f_imputo: f(47), sao: '10457' }, [['Concreto 3000 psi', 'm³', 2, 2]]);
+  sal('D6', 'M2-DEMO-2', 30, 'P3', 'CAMP', '13.01', 'Juan Zapata', 'Rechazada', { autorizo: 'Andrés Mejía', f_autorizo: f(29), motivo: 'Eso ya se sacó ayer en la salida de Carlos.' }, [['Puntilla 2"', 'kg', 5]]);
+  sal('D7', 'M1-DEMO-3', 20, 'P2', 'TORRE1', '05.01', 'Pedro Cardona', 'Entregada', { autorizo: 'Carlos Restrepo (al otorgar)', f_autorizo: f(20), entrego: 'Diego Ospina', f_entrego: f(19) }, [['Cemento gris 50 kg', 'bulto', 6, 6], ['Arena de revoque', 'm³', 1, 1]]);
+  sal('D8', 'M1-DEMO-4', 8, 'P2', '', 'Arreglo de la rampa de acceso', 'Pedro Cardona', 'Entregada', { autorizo: 'Carlos Restrepo (al otorgar)', f_autorizo: f(8), entrego: 'Diego Ospina', f_entrego: f(7) }, [['Cemento gris 50 kg', 'bulto', 2, 2], ['Gravilla', 'm³', 0.5, 0.5]]);
+  db.comentarios.push({ id: 'DC1', salida_id: 'D4', numero: 'M2-DEMO-1', fecha: f(24), persona: 'Diego Ospina', texto: 'Solo había 1 m³ de arena de revoque. El resto llega el jueves.' });
+  return db;
+}
+function demoServidor(req) {
+  const db = S.get('demo_db', null) || semillaDemo();
+  const hechos = new Set(S.get('demo_aids', []));
+  const ahora = new Date();
+  const h = { ahora: ahora.toISOString(), fechaLocal: fechaLocal(ahora), hace120: new Date(ahora - 120 * 864e5).toISOString(),
+    hash: (id, c) => 'demo|' + id + '|' + c, yaProcesada: aid => hechos.has(aid), marcar: aid => hechos.add(aid) };
+  const out = procesar(db, JSON.parse(JSON.stringify(req)), h);
+  S.set('demo_db', db); S.set('demo_aids', Array.from(hechos).slice(-3000));
+  return JSON.parse(JSON.stringify(out.resp));
+}
+
+// ---------- Íconos ----------
+const svg = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const IC = {
+  mas: svg('<path d="M12 5v14M5 12h14"/>'),
+  lista: svg('<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'),
+  check: svg('<path d="M20 6 9 17l-5-5"/>'),
+  caja: svg('<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'),
+  lupa: svg('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'),
+  engr: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15.1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V4.5a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V10a1.7 1.7 0 0 0 1.6 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1z"/>'),
+  menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>')
+};
+
+// ---------- Encabezado y pestañas ----------
+function pestanas() {
+  const t = [];
+  if (P('otorgar')) t.push(['nueva', 'Nueva', IC.mas], ['mis', 'Mis salidas', IC.lista]);
+  if (P('autorizar')) t.push(['autorizar', 'Autorizar', IC.check]);
+  if (P('entregar')) t.push(['almacen', 'Almacén', IC.caja]);
+  if (P('consultar')) t.push(['consulta', P('consolidado') ? 'Consolidado' : 'Consulta', IC.lupa]);
+  if (P('admin')) t.push(['admin', 'Admin', IC.engr]);
+  else if (P('equipo')) t.push(['admin', 'Equipo', IC.engr]);
+  return t;
+}
+function contador(id) {
+  if (id === 'autorizar') return vista.salidas.filter(s => s.estado === 'Por autorizar').length;
+  if (id === 'almacen') return vista.salidas.filter(s => s.estado === 'Autorizada').length;
+  return 0;
+}
+function pintarCab() {
+  const c = $('#cab');
+  if (!ses) { c.innerHTML = '<div class="cab-in"><div class="cab-t"><b>Salidas de Almacén</b><span>Para usar con SAO</span></div></div>'; return; }
+  let cls = '', t = 'Al día';
+  if (sincronizando) { cls = 'esp'; t = 'Enviando…'; }
+  else if (sinSenal) { cls = 'mal'; t = cola.length ? 'Sin señal · ' + cola.length + ' sin enviar' : 'Sin señal'; }
+  else if (errorSync) { cls = 'mal'; t = 'Error al sincronizar'; }
+  else if (cola.length) { cls = 'esp'; t = cola.length + ' sin enviar'; }
+  c.innerHTML = '<div class="cab-in"><div class="cab-t"><b>Salidas de Almacén</b><span>' + esc(ses.persona.nombre) + ' · ' + esc(ses.persona.rol) + (cfg.modo === 'demo' ? ' · demostración' : '') + '</span></div>'
+    + '<button class="pill ' + cls + '" data-sync aria-label="Sincronizar"><i></i>' + esc(t) + '</button><button class="icono" data-menu aria-label="Menú">' + IC.menu + '</button></div>';
+}
+function pintarNav() {
+  const n = $('#nav');
+  if (!ses) { n.innerHTML = ''; document.body.classList.add('sin-nav'); return; }
+  document.body.classList.remove('sin-nav');
+  n.innerHTML = '<div class="nav-in">' + pestanas().map(t => {
+    const k = contador(t[0]);
+    return '<button class="tab' + (t[0] === tab ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[2] + '<span>' + esc(t[1]) + '</span>' + (k ? '<span class="n">' + k + '</span>' : '') + '</button>';
+  }).join('') + '</div>';
+}
+let renderPend = false;
+function renderSuave() {
+  pintarCab(); pintarNav();
+  const a = document.activeElement;
+  if (a && $('#app').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { renderPend = true; return; }
+  pintarApp();
+}
+document.addEventListener('focusout', () => setTimeout(() => {
+  const a = document.activeElement;
+  if (renderPend && !(a && $('#app').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) { renderPend = false; pintarApp(); }
+}, 150));
+function render() { pintarCab(); pintarNav(); pintarApp(); }
+function pintarApp() {
+  renderPend = false;
+  const app = $('#app');
+  if (!ses) { app.innerHTML = htmlEntrar(); return; }
+  const ts = pestanas();
+  if (!ts.find(t => t[0] === tab)) tab = ts.length ? ts[0][0] : '';
+  const f = { nueva: htmlNueva, mis: htmlMis, autorizar: htmlAutorizar, almacen: htmlAlmacen, consulta: htmlConsulta, admin: htmlAdmin }[tab];
+  app.innerHTML = f ? f() : '<div class="vacio">No tienes pantallas asignadas. Habla con el administrador.</div>';
+}
+
+// ---------- Pantalla: entrar ----------
+function htmlEntrar() {
+  const demo = cfg.modo === 'demo';
+  let h = '<h1>Entrar</h1>';
+  if (demo) {
+    h += '<div class="aviso demo">Modo demostración: los datos son de ejemplo y se guardan solo en este celular. Toca una persona para entrar como ella.</div><div class="opciones" style="margin-bottom:18px">'
+      + (S.get('demo_db', null) || semillaDemo()).personas.filter(p => p.activo).map(p => '<button class="op" data-demo="' + esc(p.codigo) + '"><b>' + esc(p.nombre) + '</b><small>' + esc(p.rol) + ' · código ' + esc(p.codigo) + ' · clave 1234</small></button>').join('')
+      + '</div>';
+  } else if (!cfg.url) {
+    h += '<div class="aviso info">Falta la dirección del Apps Script. El administrador te la da una sola vez.</div>';
+  }
+  h += '<form id="f-entrar" class="tarjeta"><label for="e-cod">Tu código</label><input id="e-cod" autocomplete="username" autocapitalize="characters" value="' + esc(S.get(K('ultimoCodigo'), '')) + '" placeholder="Por ejemplo M1">'
+    + '<label for="e-cla" style="margin-top:12px">Tu clave</label><input id="e-cla" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Solo números">'
+    + '<button class="btn pri ancho" style="margin-top:16px" type="submit">Entrar</button></form>';
+  h += demo
+    ? '<div class="fila2"><button class="btn sec" data-demo-reset>Reiniciar ejemplo</button><button class="btn sec" data-modo="real">Salir de la demostración</button></div>'
+    : '<div class="fila2"><button class="btn sec" data-config>Conexión</button><button class="btn sec" data-modo="demo">Probar demostración</button></div>';
+  h += '<p class="muted chico" style="margin-top:18px">Versión ' + VERSION + '</p>';
+  return h;
+}
+
+// ---------- Pantalla: nueva salida ----------
+function nuevoBorrador() { return { centro: '', actividad_cod: '', actividad: '', libre: false, recibe: '', nota: '', items: [{ material: '', cant: '', unidad: '' }] }; }
+const actsDe = centro => vista.actividades.filter(a => a.activa && (!centro || !a.centro || a.centro === centro));
+function sugeridas(centro) {
+  const mio = {};
+  vista.salidas.forEach(s => { if (s.creador_id === ses.persona.id && s.actividad_cod) mio[s.actividad_cod] = (mio[s.actividad_cod] || 0) + 1; });
+  return actsDe(centro).map(a => ({ a, p: (a.uso || 0) + 3 * (mio[a.codigo] || 0) })).filter(x => x.p > 0).sort((x, y) => y.p - x.p).slice(0, 6).map(x => x.a);
+}
+// Los maestros y el SISO ven solo el nombre de la actividad, sin códigos.
+function htmlBuscarAct(centro, q, sel) {
+  const acts = actsDe(centro), simple = P('simple');
+  const op = a => '<button type="button" class="op' + (sel === a.codigo ? ' on' : '') + '" data-act="' + esc(a.codigo) + '"><b>' + esc(a.nombre) + '</b>'
+    + (simple ? '' : '<small>' + esc(a.codigo) + (a.uso ? ' · usada ' + a.uso + (a.uso === 1 ? ' vez' : ' veces') : '') + '</small>') + '</button>';
+  if (!acts.length) return simple ? '' : '<div class="aviso mal">No hay actividades cargadas. El administrador las carga en Admin.</div>';
+  if (!q) {
+    const s = sugeridas(centro);
+    return (s.length ? '<p class="paso">' + (simple ? 'Las que más se piden' : 'Las más usadas') + '</p><div class="opciones">' + s.map(op).join('') + '</div>' : '<p class="muted">Escribe para buscar entre ' + acts.length + ' actividades.</p>')
+      + (acts.length <= 15 && s.length < acts.length ? '<p class="paso" style="margin-top:12px">Todas</p><div class="opciones">' + acts.filter(a => !s.includes(a)).map(op).join('') + '</div>' : '');
+  }
+  const pal = norm(q).split(/\s+/).filter(Boolean);
+  const r = acts.filter(a => { const t = norm((simple ? '' : a.codigo + ' ') + a.nombre); return pal.every(p => t.includes(p)); }).sort((a, b) => (b.uso || 0) - (a.uso || 0)).slice(0, 25);
+  return r.length ? '<div class="opciones">' + r.map(op).join('') + '</div>' : '<p class="muted">No encontré "' + esc(q) + '". Prueba con otra palabra' + (simple ? ' o escríbelo tú.' : '.') + '</p>';
+}
+function htmlNueva() {
+  if (ui.hecha) return htmlHecha(ui.hecha);
+  if (!borrador) borrador = nuevoBorrador();
+  const b = borrador, centros = vista.centros.filter(c => c.activo), simple = P('simple');
+  if (!centros.length && !simple) return '<h1>Nueva salida</h1><div class="aviso mal">Todavía no hay centros de costo. El administrador los crea en Admin.</div>';
+  if (centros.length === 1 && !b.centro) b.centro = centros[0].codigo;
+  const verCentro = centros.length > 1;
+  let h = '<h1>Nueva salida</h1><div class="talon"><div class="talon-cab"><b>SALIDA DE ALMACÉN</b><small>' + esc(ses.persona.nombre) + ' · ' + esc(cuando(fechaLocal())) + '</small></div>';
+  if (verCentro) h += '<section class="talon-s"><p class="paso">' + (simple ? '¿En qué frente? <span class="op-t">(si no sabes, déjalo)</span>' : 'Centro de costo') + '</p><div class="chips">'
+    + centros.map(c => '<button type="button" class="chip' + (b.centro === c.codigo ? ' on' : '') + '" data-centro="' + esc(c.codigo) + '">' + esc(c.nombre) + '</button>').join('') + '</div></section>';
+  h += '<section class="talon-s"><p class="paso">' + (simple ? '¿Para qué trabajo es?' : 'Actividad') + '</p>';
+  if (!simple && !b.centro) h += '<p class="muted">Primero escoge el centro de costo.</p>';
+  else if (b.actividad && !b.libre) h += '<div class="elegida"><div><b>' + esc(b.actividad) + '</b>' + (simple ? '' : '<br><span class="muted chico">' + esc(b.actividad_cod) + '</span>') + '</div><button type="button" class="btn sec" data-act-cambiar>Cambiar</button></div>';
+  else if (b.libre) h += '<input data-b="actividad" value="' + esc(b.actividad) + '" placeholder="Escribe el trabajo. Ej.: pañete del piso 6" autocomplete="off"><button type="button" class="btn sec ancho" style="margin-top:8px" data-act-lista>Mejor buscar en la lista</button>'
+    + (simple ? '' : '<p class="muted chico" style="margin-top:8px">Queda sin código de SAO. El almacén o costos la corrigen antes de imputar.</p>');
+  else h += '<input type="search" id="n-buscar" placeholder="Buscar: pañete, acero, concreto…" autocomplete="off"><div id="n-res" style="margin-top:10px">' + htmlBuscarAct(b.centro, '', '') + '</div>'
+    + '<button type="button" class="btn sec ancho" style="margin-top:10px" data-act-libre>No está en la lista: escribirlo</button>';
+  h += '</section>';
+  h += '<section class="talon-s"><p class="paso">Materiales</p>' + b.items.map((it, i) => '<div class="item"><label for="m' + i + '">Material ' + (i + 1) + '</label><input id="m' + i + '" data-it="' + i + '" data-f="material" list="dl-mat" value="' + esc(it.material) + '" placeholder="Ej.: Cemento gris 50 kg" autocomplete="off">'
+    + '<div class="item-f"><div><label for="c' + i + '">Cantidad</label><input id="c' + i + '" data-it="' + i + '" data-f="cant" inputmode="decimal" value="' + esc(it.cant) + '" placeholder="0"></div>'
+    + '<div><label for="u' + i + '">Unidad</label><input id="u' + i + '" data-it="' + i + '" data-f="unidad" list="dl-und" value="' + esc(it.unidad) + '" placeholder="und" autocomplete="off"></div>'
+    + (b.items.length > 1 ? '<button type="button" class="quitar" data-quitar="' + i + '" aria-label="Quitar material ' + (i + 1) + '">×</button>' : '<span></span>') + '</div></div>').join('')
+    + '<button type="button" class="btn sec ancho" data-agregar>+ Agregar otro material</button></section>';
+  h += '<section class="talon-s"><p class="paso">¿Quién lo recoge?</p><input data-b="recibe" list="dl-rec" value="' + esc(b.recibe) + '" placeholder="Nombre del trabajador" autocomplete="off"></section>';
+  h += '<section class="talon-s"><p class="paso">Nota <span class="op-t">(si hace falta)</span></p><textarea data-b="nota" rows="2" placeholder="Ej.: para el piso 6, frente norte">' + esc(b.nota) + '</textarea></section></div>';
+  h += '<button class="btn pri ancho" data-otorgar>' + (ses.persona.visto_bueno ? 'Enviar para visto bueno' : 'Otorgar salida') + '</button>';
+  h += '<p class="muted chico" style="margin-top:8px">' + (ses.persona.visto_bueno ? 'El residente la aprueba y luego el trabajador puede ir al almacén.' : 'Sale autorizada: el almacén la ve de una vez en su celular.') + '</p>';
+  setTimeout(llenarListas, 0);
+  return h;
+}
+function llenarListas() {
+  const mats = {}, recs = {};
+  ['Cemento gris 50 kg', 'Arena de pega', 'Arena de revoque', 'Varilla 1/2" x 6 m', 'Alambre negro calibre 18', 'Puntilla 2"', 'Bloque #5', 'Guantes de vaquetilla', 'Cinta de señalización', 'Disco de corte 7"'].forEach(m => mats[m] = 0);
+  vista.items.forEach(i => { mats[i.material] = (mats[i.material] || 0) + 1; });
+  vista.salidas.forEach(s => { if (s.recibe) recs[s.recibe] = (recs[s.recibe] || 0) + 1; });
+  const op = o => Object.keys(o).sort((a, b) => o[b] - o[a]).slice(0, 200).map(m => '<option value="' + esc(m) + '">').join('');
+  $('#dl-mat').innerHTML = op(mats); $('#dl-rec').innerHTML = op(recs);
+}
+function siguienteNumero() {
+  const d = new Date(), pre = ses.persona.codigo + '-' + dos(d.getMonth() + 1) + dos(d.getDate()) + '-';
+  let n = 0; vista.salidas.forEach(s => { if (String(s.numero).indexOf(pre) === 0) { const k = parseInt(String(s.numero).slice(pre.length), 10); if (k > n) n = k; } });
+  return pre + (n + 1);
+}
+function otorgar() {
+  const b = borrador;
+  const its = b.items.filter(i => String(i.material).trim() || String(i.cant).trim()).map(i => ({ material: i.material, cant: i.cant, unidad: i.unidad || 'und' }));
+  const datos = { salida: { id: uid('S'), numero: siguienteNumero(), fecha: fechaLocal(), centro: b.centro, actividad_cod: b.libre ? '' : b.actividad_cod, actividad: b.actividad, recibe: b.recibe, nota: b.nota }, items: its };
+  const r = accion('crear', datos);
+  if (!r) return;
+  ui.hecha = datos.salida.id; borrador = null; S.del(K('borrador')); pintarApp(); window.scrollTo(0, 0);
+}
+function textoSalida(s) {
+  const simple = P('simple');
+  return 'Salida de almacén ' + s.numero + '\nRecoge: ' + s.recibe + '\n' + (s.centro ? nombreCentro(s.centro) + ' · ' : '') + (s.actividad_cod && !simple ? s.actividad_cod + ' ' : '') + s.actividad + '\n'
+    + itemsDe(s.id).map(i => '- ' + i.material + ': ' + fmt(i.cant) + ' ' + i.unidad).join('\n')
+    + (s.nota ? '\nNota: ' + s.nota : '') + '\nOtorgó: ' + s.creador + ' · ' + cuando(s.fecha) + '\nEstado: ' + estadoTxt(s);
+}
+function htmlCompartir(s) {
+  return '<div class="fila2"><a class="btn azul" href="https://wa.me/?text=' + encodeURIComponent(textoSalida(s)) + '" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="btn sec" data-copiar="' + esc(s.id) + '">Copiar texto</button></div>';
+}
+function htmlHecha(id) {
+  const s = vista.salidas.find(x => x.id === id);
+  if (!s) { ui.hecha = null; return htmlNueva(); }
+  const msg = s.estado === 'Por autorizar' ? 'Falta el visto bueno del residente. Avísale al trabajador cuando esté autorizada.'
+    : 'Ya puede ir al almacén. ' + (pendientes.has(s.id) ? 'El almacén la verá cuando se envíe.' : 'El almacén ya la ve en su celular.');
+  return '<div class="talon"><div class="talon-cab"><b>SALIDA LISTA</b><small>N.º ' + esc(s.numero) + '</small></div><section class="talon-s" style="text-align:center">'
+    + '<span class="estado grande ' + claseDe(s) + '">' + esc(estadoTxt(s)) + '</span><p class="para">Recoge <b>' + esc(s.recibe) + '</b></p>'
+    + '<ul class="lista-mat">' + itemsDe(s.id).map(i => '<li><b>' + esc(fmt(i.cant)) + ' ' + esc(i.unidad) + '</b> ' + esc(i.material) + '</li>').join('') + '</ul>'
+    + '<p>' + msg + '</p>' + (pendientes.has(s.id) ? '<p class="pend">Todavía no se ha enviado. Se manda sola cuando haya señal.</p>' : '') + '</section></div>'
+    + htmlCompartir(s) + '<button class="btn pri ancho" style="margin-top:12px" data-otra>Otorgar otra salida</button>';
+}
+
+// ---------- Listas de salidas ----------
+function tarjeta(s) {
+  const its = itemsDe(s.id), simple = P('simple'), cl = claseDe(s);
+  return '<button class="sal ' + cl + (ui.nuevas.has(s.id) ? ' nueva' : '') + '" data-ver="' + esc(s.id) + '"><span class="top"><span class="num">' + esc(simple ? 'Para ' + s.recibe : s.numero) + '</span><span class="estado ' + cl + '">' + esc(estadoTxt(s)) + '</span></span>'
+    + (ui.nuevas.has(s.id) ? '<span class="nueva-t">Nueva</span>' : '')
+    + '<span class="act">' + esc(s.actividad) + (!simple && !s.actividad_cod ? ' <span class="falta">sin código SAO</span>' : '') + '</span>'
+    + (simple ? '' : '<span class="meta">Recoge ' + esc(s.recibe) + (s.centro ? ' · ' + esc(nombreCentro(s.centro)) : ' · <span class="falta">sin centro</span>') + '</span>')
+    + '<span class="its">' + its.slice(0, 3).map(i => esc(fmt(i.cant) + ' ' + i.unidad + ' ' + i.material)).join(' · ') + (its.length > 3 ? ' y ' + (its.length - 3) + ' más' : '') + '</span>'
+    + '<span class="pie">' + (simple ? 'N.º ' + esc(s.numero) : esc(s.creador)) + ' · ' + esc(cuando(s.fecha)) + (comsDe(s.id).length ? ' · ' + comsDe(s.id).length + ' comentario(s)' : '') + (pendientes.has(s.id) ? ' · <span class="pend">sin enviar</span>' : '') + '</span></button>';
+}
+const recientes = l => l.slice().sort((a, b) => (b.fecha > a.fecha ? 1 : -1));
+const antiguas = l => l.slice().sort((a, b) => (a.fecha > b.fecha ? 1 : -1));
+function htmlMis() {
+  const mias = vista.salidas.filter(s => s.creador_id === ses.persona.id);
+  const f = { todas: () => true, pend: s => s.estado === 'Por autorizar', aut: s => s.estado === 'Autorizada', ent: s => s.estado === 'Entregada' || s.estado === 'Imputada SAO', rech: s => s.estado === 'Rechazada' || s.estado === 'Anulada' };
+  const nom = P('simple') ? { todas: 'Todas', pend: 'Esperando visto bueno', aut: 'Para recoger', ent: 'Entregadas', rech: 'Rechazadas' } : { todas: 'Todas', pend: 'Por autorizar', aut: 'Autorizadas', ent: 'Entregadas', rech: 'Rechazadas' };
+  const l = recientes(mias.filter(f[ui.mis]));
+  return '<h1>Mis salidas</h1><div class="chips">' + Object.keys(nom).map(k => '<button class="chip' + (ui.mis === k ? ' on' : '') + '" data-mis="' + k + '">' + nom[k] + ' (' + mias.filter(f[k]).length + ')</button>').join('') + '</div>'
+    + (l.length ? l.slice(0, 80).map(tarjeta).join('') : '<div class="vacio">No hay salidas aquí.</div>');
+}
+function htmlAutorizar() {
+  const l = antiguas(vista.salidas.filter(s => s.estado === 'Por autorizar'));
+  return '<h1>Por autorizar</h1>' + (l.length ? '<p class="muted">' + l.length + ' salida(s) esperando tu visto bueno.</p>' + l.map(s => tarjeta(s) + '<div class="acciones"><button class="btn ok" data-aut="' + esc(s.id) + '">Autorizar</button><button class="btn sec" data-rech="' + esc(s.id) + '">Rechazar</button></div>').join('') : '<div class="vacio">No hay salidas esperando visto bueno.</div>');
+}
+function filtroTexto(l, q) {
+  const p = norm(q).split(/\s+/).filter(Boolean); if (!p.length) return l;
+  return l.filter(s => { const t = norm(s.numero + ' ' + s.recibe + ' ' + s.creador + ' ' + s.actividad + ' ' + itemsDe(s.id).map(i => i.material).join(' ')); return p.every(x => t.includes(x)); });
+}
+function htmlAlmacen() {
+  const grupos = { entregar: ['Por entregar', 'Autorizada'], sao: ['Para SAO', 'Entregada'], espera: ['Esperando visto bueno', 'Por autorizar'] };
+  const g = grupos[ui.alm];
+  const l = antiguas(filtroTexto(vista.salidas.filter(s => s.estado === g[1]), ui.almQ));
+  return '<h1>Almacén</h1><div class="chips">' + Object.keys(grupos).map(k => '<button class="chip' + (ui.alm === k ? ' on' : '') + '" data-alm="' + k + '">' + grupos[k][0] + ' (' + vista.salidas.filter(s => s.estado === grupos[k][1]).length + ')</button>').join('') + '</div>'
+    + (ui.alm === 'entregar' ? '<p class="muted chico">Las salidas nuevas llegan solas cada pocos segundos, con sonido y vibración, mientras la app esté abierta.</p>' : '')
+    + '<input type="search" id="alm-q" value="' + esc(ui.almQ) + '" placeholder="Buscar número, trabajador o material" autocomplete="off" style="margin-bottom:12px"><div id="alm-l">'
+    + htmlListaAlm(l) + '</div>';
+}
+function htmlListaAlm(l) {
+  if (ui.alm === 'sao') return htmlPorImputar(l);
+  return l.length ? l.map(tarjeta).join('') : '<div class="vacio">Nada por aquí.</div>';
+}
+
+// ---------- Consolidados: lo que falta imputar, lo imputado y los totales ----------
+const SEP = '\u0001';
+function totales(sals, campo) {
+  const t = {};
+  sals.forEach(s => itemsDe(s.id).forEach(i => { const k = i.material + SEP + i.unidad; t[k] = (t[k] || 0) + (Number(i[campo]) || 0); }));
+  return Object.keys(t).sort((a, b) => a.localeCompare(b, 'es')).map(k => { const x = k.split(SEP); return { material: x[0], unidad: x[1], cant: t[k] }; });
+}
+function porActividad(l) {
+  const g = {};
+  l.forEach(s => { const k = s.centro + SEP + (s.actividad_cod || ('?' + s.actividad)); (g[k] = g[k] || { k, centro: s.centro, cod: s.actividad_cod, act: s.actividad, sal: [] }).sal.push(s); });
+  return Object.values(g).sort((a, b) => (a.cod && a.centro ? 1 : 0) - (b.cod && b.centro ? 1 : 0) || nombreCentro(a.centro).localeCompare(nombreCentro(b.centro), 'es') || String(a.cod).localeCompare(String(b.cod), 'es', { numeric: true }));
+}
+const tituloGrupo = g => '<p class="g-t"><b>' + (g.cod ? esc(g.cod) + ' · ' : '') + esc(g.act) + '</b><small>' + (g.centro ? esc(nombreCentro(g.centro)) : '<span class="falta">sin centro de costo</span>') + ' · ' + g.sal.length + ' salida(s)</small></p>';
+const tablaTotales = (filas, titulo) => '<table><thead><tr><th>Material</th><th class="n">' + titulo + '</th></tr></thead><tbody>' + filas.map(r => '<tr><td>' + esc(r.material) + '</td><td class="n">' + esc(fmt(r.cant) + ' ' + r.unidad) + '</td></tr>').join('') + '</tbody></table>';
+function htmlPorImputar(l) {
+  if (!l.length) return '<div class="vacio">No hay entregas pendientes de pasar a SAO.</div>';
+  const imp = P('imputar'), gs = porActividad(l);
+  ui.sel.forEach(id => { if (!l.some(s => s.id === id)) ui.sel.delete(id); });
+  let h = '<p class="muted chico">' + l.length + ' salida(s) entregadas sin imputar, agrupadas por actividad con lo que de verdad salió del almacén.' + (imp ? ' Marca las que pasaste a SAO y ponles el consecutivo de una vez.' : '') + '</p>';
+  h += gs.map(g => {
+    const lista = g.cod && g.centro;
+    return '<div class="tarjeta grupo' + (lista ? '' : ' incompleto') + '">' + tituloGrupo(g)
+      + (lista ? '' : '<div class="aviso mal">Le falta ' + (g.centro ? 'el código de actividad de SAO' : 'el centro de costo') + '. Ábrela y usa "Corregir actividad" antes de imputar.</div>')
+      + tablaTotales(totales(g.sal, 'cant_ent'), 'Entregado')
+      + '<div class="sal-mini">' + antiguas(g.sal).map(s => '<div class="fila-sel">' + (imp && lista ? '<label class="marca chica"><input type="checkbox" data-sel="' + esc(s.id) + '"' + (ui.sel.has(s.id) ? ' checked' : '') + '><span>' + esc(s.numero) + '</span></label>' : '<span class="num-s">' + esc(s.numero) + '</span>')
+        + '<button class="btn sec" data-ver="' + esc(s.id) + '">Ver</button></div>').join('') + '</div>'
+      + (imp && lista && g.sal.length > 1 ? '<button class="btn sec ancho" style="margin-top:8px" data-selg="' + esc(g.k) + '">Marcar las ' + g.sal.length + ' de esta actividad</button>' : '')
+      + '</div>';
+  }).join('');
+  if (imp) h += '<div class="barra-lote"><button class="btn pri ancho" data-lote>' + textoLote() + '</button></div>';
+  return h;
+}
+const textoLote = () => ui.sel.size ? 'Imputar en SAO ' + ui.sel.size + ' salida(s)' : 'Marca las salidas que pasaste a SAO';
+function htmlImputadas(l) {
+  if (!l.length) return '<div class="vacio">No hay salidas imputadas con estos filtros.</div>';
+  const g = {};
+  l.forEach(s => { (g[s.sao] = g[s.sao] || []).push(s); });
+  return '<p class="muted chico">' + l.length + ' salida(s) en ' + Object.keys(g).length + ' consecutivo(s) de SAO.</p>' + Object.keys(g).sort((a, b) => String(b).localeCompare(String(a), 'es', { numeric: true })).map(k => {
+    const ss = g[k], u = ss[0];
+    return '<div class="tarjeta grupo"><p class="g-t"><b>SAO ' + esc(k) + '</b><small>Imputó ' + esc(u.imputo) + ' · ' + esc(cuando(u.f_imputo)) + '</small></p>'
+      + porActividad(ss).map(x => '<p class="chico" style="margin:0 0 4px"><b>' + esc(x.cod) + '</b> ' + esc(x.act) + ' · ' + esc(nombreCentro(x.centro)) + '</p>').join('')
+      + tablaTotales(totales(ss, 'cant_ent'), 'Entregado')
+      + '<div class="sal-mini">' + ss.map(s => '<div class="fila-sel"><span class="num-s">' + esc(s.numero) + '</span><button class="btn sec" data-ver="' + esc(s.id) + '">Ver</button></div>').join('') + '</div></div>';
+  }).join('');
+}
+function htmlPorActividadVista(l) {
+  if (!l.length) return '<div class="vacio">No hay entregas con estos filtros.</div>';
+  return '<p class="muted chico">Lo entregado (imputado o no) en el periodo, por centro de costo y actividad.</p>' + porActividad(l).map(g => {
+    const imp = g.sal.filter(s => s.estado === 'Imputada SAO').length;
+    return '<div class="tarjeta grupo">' + tituloGrupo(g) + '<p class="chico" style="margin:-4px 0 6px">' + imp + ' imputada(s) en SAO, ' + (g.sal.length - imp) + ' por imputar</p>' + tablaTotales(totales(g.sal, 'cant_ent'), 'Entregado') + '</div>';
+  }).join('');
+}
+function htmlPorMaterial(ent, aut) {
+  const a = totales(ent, 'cant_ent'), b = totales(aut, 'cant'), t = {};
+  a.forEach(r => { t[r.material + SEP + r.unidad] = { material: r.material, unidad: r.unidad, ent: r.cant, pend: 0 }; });
+  b.forEach(r => { const k = r.material + SEP + r.unidad; (t[k] = t[k] || { material: r.material, unidad: r.unidad, ent: 0, pend: 0 }).pend = r.cant; });
+  const filas = Object.values(t).sort((x, y) => x.material.localeCompare(y.material, 'es'));
+  if (!filas.length) return '<div class="vacio">No hay materiales con estos filtros.</div>';
+  return '<p class="muted chico">Entregado en el periodo y lo que está autorizado esperando entrega.</p><div class="tarjeta"><table><thead><tr><th>Material</th><th class="n">Entregado</th><th class="n">Por entregar</th></tr></thead><tbody>'
+    + filas.map(r => '<tr><td>' + esc(r.material) + '</td><td class="n">' + esc(r.ent ? fmt(r.ent) + ' ' + r.unidad : '') + '</td><td class="n">' + esc(r.pend ? fmt(r.pend) + ' ' + r.unidad : '') + '</td></tr>').join('') + '</tbody></table></div>';
+}
+function filtrarConsulta(sinEstado) {
+  const c = ui.con;
+  return recientes(filtroTexto(vista.salidas.filter(s => {
+    const d = String(s.fecha).slice(0, 10);
+    return (!c.desde || d >= c.desde) && (!c.hasta || d <= c.hasta) && (sinEstado || !c.estado || s.estado === c.estado) && (!c.centro || s.centro === c.centro);
+  }), c.q));
+}
+const VISTAS = { lista: 'Lista', porimp: 'Por imputar', imput: 'Imputadas', act: 'Por actividad', mat: 'Por material' };
+function salidasVista() {
+  const v = P('consolidado') ? ui.conv : 'lista', t = filtrarConsulta(v !== 'lista');
+  if (v === 'porimp') return t.filter(s => s.estado === 'Entregada');
+  if (v === 'imput') return t.filter(s => s.estado === 'Imputada SAO');
+  if (v === 'act' || v === 'mat') return t.filter(s => s.estado === 'Entregada' || s.estado === 'Imputada SAO');
+  return t;
+}
+function htmlConsulta() {
+  const c = ui.con, cons = P('consolidado'), v = cons ? ui.conv : 'lista', l = salidasVista();
+  const cuenta = e => filtrarConsulta(true).filter(s => s.estado === e).length;
+  let h = '<h1>' + (cons ? 'Consolidado' : 'Consulta') + '</h1>';
+  if (cons) h += '<div class="chips">' + Object.keys(VISTAS).map(k => '<button class="chip' + (v === k ? ' on' : '') + '" data-conv="' + k + '">' + VISTAS[k] + '</button>').join('') + '</div>';
+  h += '<div class="tarjeta"><div class="fila2"><div><label for="c-d">Desde</label><input type="date" id="c-d" data-con="desde" value="' + esc(c.desde) + '"></div><div><label for="c-h">Hasta</label><input type="date" id="c-h" data-con="hasta" value="' + esc(c.hasta) + '"></div></div>'
+    + '<div class="fila2" style="margin-top:10px">' + (v === 'lista' ? '<div><label for="c-e">Estado</label><select id="c-e" data-con="estado"><option value="">Todos</option>' + ESTADOS.map(e => '<option' + (c.estado === e ? ' selected' : '') + '>' + e + '</option>').join('') + '</select></div>' : '')
+    + '<div' + (v === 'lista' ? '' : ' style="grid-column:1/-1"') + '><label for="c-c">Centro</label><select id="c-c" data-con="centro"><option value="">Todos</option>' + vista.centros.map(x => '<option value="' + esc(x.codigo) + '"' + (c.centro === x.codigo ? ' selected' : '') + '>' + esc(x.nombre) + '</option>').join('') + '</select></div></div>'
+    + '<label for="c-q" style="margin-top:10px">Buscar</label><input type="search" id="c-q" data-con="q" value="' + esc(c.q) + '" placeholder="Número, persona, actividad o material" autocomplete="off"></div>';
+  h += '<div class="resumen"><div><b>' + cuenta('Por autorizar') + '</b><span>Por autorizar</span></div><div><b>' + cuenta('Autorizada') + '</b><span>Por entregar</span></div><div><b>' + cuenta('Entregada') + '</b><span>Falta SAO</span></div></div>';
+  h += (enMarco ? '<button class="btn sec ancho" style="margin-bottom:14px" data-csv="copiar">Copiar CSV</button>' : '<div class="fila2" style="margin-bottom:14px"><button class="btn azul" data-csv="bajar">Descargar CSV</button><button class="btn sec" data-csv="copiar">Copiar CSV</button></div>');
+  if (v === 'porimp') return h + htmlPorImputar(l);
+  if (v === 'imput') return h + htmlImputadas(l);
+  if (v === 'act') return h + htmlPorActividadVista(l);
+  if (v === 'mat') return h + htmlPorMaterial(l, filtrarConsulta(true).filter(s => s.estado === 'Autorizada'));
+  return h + '<p class="muted chico">' + l.length + ' salida(s)' + (l.length > 100 ? ', se muestran las 100 más recientes' : '') + '. El CSV trae una fila por material.</p>'
+    + (l.length ? l.slice(0, 100).map(tarjeta).join('') : '<div class="vacio">No hay salidas con esos filtros.</div>');
+}
+function csv() {
+  const cel = v => { let t = String(v == null ? '' : v); if (/^[=+\-@]/.test(t)) t = "'" + t; return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const num = v => (v === '' || v == null) ? '' : String(v).replace('.', ',');
+  const v = P('consolidado') ? ui.conv : 'lista', l = salidasVista();
+  if (v === 'act') {
+    const f = ['centro;actividad_cod;actividad;material;unidad;cant_ent'];
+    porActividad(l).forEach(g => totales(g.sal, 'cant_ent').forEach(r => f.push([cel(g.centro), cel(g.cod), cel(g.act), cel(r.material), cel(r.unidad), num(r.cant)].join(';'))));
+    return f.join('\r\n');
+  }
+  if (v === 'mat') {
+    const f = ['material;unidad;entregado;por_entregar'], aut = totales(filtrarConsulta(true).filter(s => s.estado === 'Autorizada'), 'cant'), t = {};
+    totales(l, 'cant_ent').forEach(r => { t[r.material + SEP + r.unidad] = [r.material, r.unidad, r.cant, 0]; });
+    aut.forEach(r => { const k = r.material + SEP + r.unidad; (t[k] = t[k] || [r.material, r.unidad, 0, 0])[3] = r.cant; });
+    Object.values(t).forEach(r => f.push([cel(r[0]), cel(r[1]), num(r[2]), num(r[3])].join(';')));
+    return f.join('\r\n');
+  }
+  const col = ['numero', 'fecha', 'estado', 'centro', 'actividad_cod', 'actividad', 'recibe', 'creador', 'autorizo', 'f_autorizo', 'entrego', 'f_entrego', 'sao', 'imputo', 'f_imputo', 'material', 'unidad', 'cant', 'cant_ent', 'nota', 'motivo'];
+  const filas = [col.join(';')];
+  l.forEach(s => itemsDe(s.id).forEach(i => filas.push(col.map(c => c === 'cant' || c === 'cant_ent' ? num(i[c]) : cel(c in i && c !== 'numero' ? i[c] : s[c])).join(';'))));
+  return filas.join('\r\n');
+}
+async function imputarLote() {
+  const ids = Array.from(ui.sel).filter(id => { const s = vista.salidas.find(x => x.id === id); return s && s.estado === 'Entregada'; });
+  if (!ids.length) { toast('Marca primero las salidas que pasaste a SAO.', 'error'); return; }
+  const v = await pedirTexto('Imputar ' + ids.length + ' salida(s) en SAO', 'Consecutivo de SAO (el mismo para todas)', { si: 'Marcar imputadas' });
+  if (!v) return;
+  let n = 0;
+  for (const id of ids) if (accion('imputar', { salida_id: id, sao: v }, true)) { n++; ui.sel.delete(id); }
+  renderSuave(); sincronizar();
+  if (n) toast(n + ' salida(s) marcadas como imputadas en SAO ' + v + '.', 'ok');
+}
+
+// ---------- Administración ----------
+function htmlAdmin() {
+  if (!P('admin')) {
+    ui.adm = 'personas';
+    return '<h1>Mi equipo</h1><p class="muted chico">Aquí creas y cambias a maestros, SISO y almacenistas: su código, su clave, si sus salidas necesitan tu visto bueno y si pueden entrar. Los demás roles los asigna el administrador o costos.</p>'
+      + '<button class="btn pri ancho" data-persona="" style="margin-bottom:12px">+ Agregar persona</button>' + htmlListaPersonas();
+  }
+  const sec = { personas: 'Personas', centros: 'Centros de costo', actividades: 'Actividades' };
+  let h = '<h1>Administración</h1><div class="chips">' + Object.keys(sec).map(k => '<button class="chip' + (ui.adm === k ? ' on' : '') + '" data-adm="' + k + '">' + sec[k] + '</button>').join('') + '</div>';
+  if (ui.adm === 'personas') {
+    h += '<button class="btn pri ancho" data-persona="" style="margin-bottom:12px">+ Agregar persona</button>' + htmlListaPersonas();
+  } else if (ui.adm === 'centros') {
+    h += '<button class="btn pri ancho" data-centro-ed="" style="margin-bottom:12px">+ Agregar centro de costo</button><div class="opciones lista-adm">' + vista.centros.map(c => '<button class="op" data-centro-ed="' + esc(c.codigo) + '"><span><b>' + esc(c.nombre) + '</b><small>' + esc(c.codigo) + '</small></span>' + (c.activo ? '' : '<span class="estado e-an">Inactivo</span>') + '</button>').join('') + '</div>';
+  } else {
+    const p = norm(ui.admQ).split(/\s+/).filter(Boolean);
+    const l = vista.actividades.filter(a => { const t = norm(a.codigo + ' ' + a.nombre); return p.every(x => t.includes(x)); }).sort((a, b) => String(a.codigo).localeCompare(String(b.codigo), 'es', { numeric: true }));
+    h += '<div class="fila2" style="margin-bottom:12px"><button class="btn pri" data-act-ed="">+ Agregar</button><button class="btn sec" data-importar>Pegar lista de SAO</button></div>'
+      + '<input type="search" id="adm-q" value="' + esc(ui.admQ) + '" placeholder="Buscar actividad" autocomplete="off" style="margin-bottom:12px"><div id="adm-l" class="opciones lista-adm">'
+      + l.slice(0, 150).map(a => '<button class="op" data-act-ed="' + esc(a.codigo) + '"><span><b>' + esc(a.nombre) + '</b><small>' + esc(a.codigo) + (a.centro ? ' · solo ' + esc(nombreCentro(a.centro)) : '') + ' · usada ' + (a.uso || 0) + ((a.uso || 0) === 1 ? ' vez' : ' veces') + '</small></span>' + (a.activa ? '' : '<span class="estado e-an">Inactiva</span>') + '</button>').join('')
+      + '</div>' + (l.length > 150 ? '<p class="muted chico">Se muestran 150 de ' + l.length + '. Busca para ver otras.</p>' : '');
+  }
+  return h;
+}
+const OTORGAN = ['Maestro', 'SISO'];
+function htmlListaPersonas() {
+  const l = vista.personas.slice().sort((a, b) => (a.activo === b.activo ? ROLES.indexOf(a.rol) - ROLES.indexOf(b.rol) || a.nombre.localeCompare(b.nombre) : a.activo ? -1 : 1));
+  if (!l.length) return '<div class="vacio">Todavía no hay personas.</div>';
+  return '<div class="opciones lista-adm">' + l.map(p => '<button class="op" data-persona="' + esc(p.id) + '"><span><b>' + esc(p.nombre) + '</b><small>' + esc(p.rol) + ' · código ' + esc(p.codigo)
+    + (OTORGAN.includes(p.rol) ? (p.visto_bueno ? ' · necesita visto bueno' : ' · autoriza sus salidas') : '') + (p.admin ? ' · también administra' : '') + '</small></span>' + (p.activo ? '' : '<span class="estado e-an">Inactiva</span>') + '</button>').join('') + '</div>';
+}
+function editarPersona(id) {
+  const p = vista.personas.find(x => x.id === id) || { id: '', codigo: '', nombre: '', rol: 'Maestro', admin: false, visto_bueno: false, activo: true };
+  const nueva = !p.id, adm = P('admin'), roles = adm ? ROLES : ROLES_EQUIPO, yo = p.id === ses.persona.id;
+  const m = modal('<h2 style="margin-top:0">' + (nueva ? 'Persona nueva' : esc(p.nombre)) + '</h2><form id="f-per">'
+    + '<label for="p-n">Nombre</label><input id="p-n" value="' + esc(p.nombre) + '" autocomplete="off">'
+    + '<div class="fila2" style="margin-top:10px"><div><label for="p-c">Código</label><input id="p-c" value="' + esc(p.codigo) + '" autocapitalize="characters" placeholder="M1" autocomplete="off"></div>'
+    + '<div><label for="p-r">Rol</label><select id="p-r">' + roles.map(r => '<option' + (p.rol === r ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></div></div>'
+    + '<p class="muted chico" id="p-qh" style="margin-top:8px"></p>'
+    + '<label for="p-k" style="margin-top:10px">' + (nueva ? 'Clave (4 a 8 números)' : 'Clave nueva (déjala vacía para no cambiarla)') + '</label><input id="p-k" inputmode="numeric" autocomplete="off" placeholder="Ej.: 4821">'
+    + '<div style="margin-top:12px"><label class="marca" id="p-vbl"><input type="checkbox" id="p-vb"' + (p.visto_bueno ? ' checked' : '') + '>Sus salidas necesitan visto bueno del residente</label>'
+    + (adm ? '<label class="marca" id="p-adl"><input type="checkbox" id="p-ad"' + (p.admin ? ' checked' : '') + '>Darle también permisos de administrador</label>' : '')
+    + '<label class="marca"><input type="checkbox" id="p-ac"' + (p.activo ? ' checked' : '') + '>Activa (puede entrar)</label></div>'
+    + '<p class="muted chico">Dile a la persona su código y su clave. La clave no se puede volver a ver; si la olvida, le pones una nueva.</p>'
+    + '<button class="btn pri ancho" type="submit">Guardar</button>'
+    + (adm && !nueva && !yo ? '<button type="button" class="btn sec ancho" style="margin-top:10px;color:var(--bad)" id="p-del">Eliminar a ' + esc(p.nombre) + '</button>' : '') + '</form>');
+  const QUE = {
+    Maestro: 'Otorga salidas con una pantalla sencilla, sin códigos ni control de costos.',
+    SISO: 'Otorga salidas con la misma pantalla sencilla de los maestros.',
+    Residente: 'Otorga y autoriza salidas, corrige la imputación, ve los consolidados y maneja a su equipo.',
+    Director: 'Igual que el residente.',
+    Almacenista: 'Recibe las salidas al instante, entrega, imputa en SAO y ve los consolidados. No maneja personas.',
+    Costos: 'Acceso completo: consolidados, imputación, personas, roles, centros y actividades.',
+    Administrador: 'Acceso completo, igual que costos.'
+  };
+  const ajustar = () => {
+    const r = $('#p-r', m.el).value;
+    $('#p-qh', m.el).textContent = QUE[r] || '';
+    $('#p-vbl', m.el).style.display = OTORGAN.includes(r) ? '' : 'none';
+    const ad = $('#p-adl', m.el); if (ad) ad.style.display = (r === 'Costos' || r === 'Administrador') ? 'none' : '';
+  };
+  ajustar();
+  $('#p-r', m.el).addEventListener('change', e => { if (nueva) $('#p-vb', m.el).checked = e.target.value === 'SISO'; ajustar(); });
+  $('#f-per', m.el).addEventListener('submit', e => {
+    e.preventDefault();
+    const rol = $('#p-r', m.el).value;
+    const r = accion('persona_guardar', { persona: { id: p.id || uid('P'), codigo: $('#p-c', m.el).value, nombre: $('#p-n', m.el).value, rol, visto_bueno: OTORGAN.includes(rol) && $('#p-vb', m.el).checked, admin: adm && !!($('#p-ad', m.el) || {}).checked && rol !== 'Costos' && rol !== 'Administrador', activo: $('#p-ac', m.el).checked }, clave: $('#p-k', m.el).value });
+    if (r) { m.cerrar(); toast('Guardado.', 'ok'); }
+  });
+  const del = $('#p-del', m.el);
+  if (del) del.addEventListener('click', async () => {
+    if (!(await confirmar('¿Eliminar a ' + p.nombre + ' (' + p.codigo + ')? Ya no podrá entrar. Sus salidas quedan guardadas con su nombre. Si solo quieres que no entre por un tiempo, mejor desmarca "Activa".', { si: 'Eliminar', peligro: true }))) return;
+    if (accion('persona_eliminar', { persona_id: p.id })) { m.cerrar(); toast(p.nombre + ' eliminado.', 'ok'); }
+  });
+}
+function editarCentro(cod) {
+  const c = vista.centros.find(x => x.codigo === cod) || { codigo: '', nombre: '', activo: true };
+  const m = modal('<h2 style="margin-top:0">' + (c.codigo ? 'Centro de costo' : 'Centro de costo nuevo') + '</h2><form id="f-cen"><label for="cc-c">Código (como en SAO)</label><input id="cc-c" value="' + esc(c.codigo) + '"' + (c.codigo ? ' readonly' : '') + ' autocomplete="off">'
+    + '<label for="cc-n" style="margin-top:10px">Nombre</label><input id="cc-n" value="' + esc(c.nombre) + '" autocomplete="off"><label class="marca" style="margin-top:12px"><input type="checkbox" id="cc-a"' + (c.activo ? ' checked' : '') + '>Activo</label>'
+    + '<button class="btn pri ancho" type="submit">Guardar</button></form>');
+  $('#f-cen', m.el).addEventListener('submit', e => { e.preventDefault(); if (accion('centro_guardar', { centro: { codigo: $('#cc-c', m.el).value, nombre: $('#cc-n', m.el).value, activo: $('#cc-a', m.el).checked } })) { m.cerrar(); toast('Guardado.', 'ok'); } });
+}
+function editarActividad(cod) {
+  const a = vista.actividades.find(x => x.codigo === cod) || { codigo: '', nombre: '', centro: '', activa: true };
+  const m = modal('<h2 style="margin-top:0">' + (a.codigo ? 'Actividad' : 'Actividad nueva') + '</h2><form id="f-act"><label for="aa-c">Código (como en SAO)</label><input id="aa-c" value="' + esc(a.codigo) + '"' + (a.codigo ? ' readonly' : '') + ' autocomplete="off">'
+    + '<label for="aa-n" style="margin-top:10px">Nombre</label><input id="aa-n" value="' + esc(a.nombre) + '" autocomplete="off">'
+    + '<label for="aa-x" style="margin-top:10px">Solo para el centro</label><select id="aa-x"><option value="">Todos los centros</option>' + vista.centros.map(c => '<option value="' + esc(c.codigo) + '"' + (a.centro === c.codigo ? ' selected' : '') + '>' + esc(c.nombre) + '</option>').join('') + '</select>'
+    + '<label class="marca" style="margin-top:12px"><input type="checkbox" id="aa-a"' + (a.activa ? ' checked' : '') + '>Activa</label><button class="btn pri ancho" type="submit">Guardar</button></form>');
+  $('#f-act', m.el).addEventListener('submit', e => { e.preventDefault(); if (accion('actividad_guardar', { actividad: { codigo: $('#aa-c', m.el).value, nombre: $('#aa-n', m.el).value, centro: $('#aa-x', m.el).value, activa: $('#aa-a', m.el).checked } })) { m.cerrar(); toast('Guardado.', 'ok'); } });
+}
+function importarActividades() {
+  const m = modal('<h2 style="margin-top:0">Pegar actividades</h2><p class="muted chico">Copia de Excel o del exporte de SAO dos columnas: código y nombre. Una actividad por renglón. Si el código ya existe, se actualiza el nombre.</p>'
+    + '<textarea id="imp" rows="8" placeholder="05.01&#9;Pañete de muros&#10;05.02&#9;Pañete de culatas"></textarea><p id="imp-v" class="muted chico" style="margin-top:8px"></p><button class="btn pri ancho" id="imp-ok">Cargar actividades</button>');
+  const leer = () => $('#imp', m.el).value.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    let p = l.split('\t'); if (p.length < 2) p = l.split(';'); if (p.length < 2) { const k = l.indexOf(' '); p = k > 0 ? [l.slice(0, k), l.slice(k + 1)] : [l]; }
+    return { codigo: (p[0] || '').trim(), nombre: p.slice(1).join(' ').trim(), activa: true };
+  });
+  $('#imp', m.el).addEventListener('input', () => { const l = leer(); $('#imp-v', m.el).textContent = l.length ? l.length + ' actividades. Primera: ' + l[0].codigo + ' · ' + l[0].nombre : ''; });
+  $('#imp-ok', m.el).addEventListener('click', () => { const l = leer(); if (!l.length) { toast('Pega primero la lista.', 'error'); return; } const r = accion('actividades_importar', { lista: l }); if (r) { m.cerrar(); toast(r.cantidad + ' actividades cargadas.', 'ok'); } });
+}
+
+// ---------- Detalle de una salida ----------
+let detalle = null;
+function verSalida(id) {
+  if (detalle) detalle.cerrar();
+  detalle = modal('', () => { detalle = null; });
+  detalle.id = id; pintarDetalle();
+}
+function pintarDetalle() {
+  if (!detalle) return;
+  const s = vista.salidas.find(x => x.id === detalle.id);
+  if (!s) { detalle.el.innerHTML = '<p>No encontré esa salida.</p>'; return; }
+  const its = itemsDe(s.id), mia = s.creador_id === ses.persona.id, simple = P('simple');
+  const ent = s.estado === 'Entregada' || s.estado === 'Imputada SAO';
+  if (ui.nuevas.delete(s.id)) { ponerTitulo(); pintarNav(); }
+  let h = '<div class="talon"><div class="talon-cab"><b>SALIDA DE ALMACÉN</b><small>N.º ' + esc(s.numero) + '</small></div><section class="talon-s">'
+    + '<span class="estado grande ' + claseDe(s) + '">' + esc(estadoTxt(s)) + '</span>' + (pendientes.has(s.id) ? ' <span class="pend chico">sin enviar</span>' : '')
+    + '<dl class="datos"><dt>Recoge</dt><dd>' + esc(s.recibe) + '</dd><dt>Fecha</dt><dd>' + esc(cuando(s.fecha)) + '</dd>'
+    + (s.centro ? '<dt>' + (simple ? 'Frente' : 'Centro') + '</dt><dd>' + esc(nombreCentro(s.centro)) + '</dd>' : (simple ? '' : '<dt>Centro</dt><dd><span class="falta">sin centro de costo</span></dd>'))
+    + '<dt>' + (simple ? 'Trabajo' : 'Actividad') + '</dt><dd>' + esc(s.actividad) + (simple ? '' : (s.actividad_cod ? ' <span class="muted">(' + esc(s.actividad_cod) + ')</span>' : ' <span class="falta">sin código SAO</span>')) + '</dd>'
+    + (s.nota ? '<dt>Nota</dt><dd>' + esc(s.nota) + '</dd>' : '') + (s.motivo ? '<dt>Motivo</dt><dd>' + esc(s.motivo) + '</dd>' : '') + (s.sao && !simple ? '<dt>Consecutivo SAO</dt><dd>' + esc(s.sao) + '</dd>' : '') + '</dl>';
+  h += '<table><thead><tr><th class="n">Cant.</th><th>Und.</th><th>Material</th>' + (ent ? '<th class="n">Entregado</th>' : '') + '</tr></thead><tbody>' + its.map(i => '<tr><td class="n">' + esc(fmt(i.cant)) + '</td><td>' + esc(i.unidad) + '</td><td>' + esc(i.material) + '</td>' + (ent ? '<td class="n">' + esc(fmt(i.cant_ent)) + '</td>' : '') + '</tr>').join('') + '</tbody></table>';
+  h += '<div class="firmas"><div><small>Otorgó</small>' + esc(s.creador) + '</div><div><small>' + (s.estado === 'Rechazada' ? 'Rechazó' : 'Autorizó') + '</small>' + esc(s.autorizo || '—') + '</div><div><small>Entregó</small>' + esc(s.entrego || '—') + '</div></div></section></div>';
+  h += '<h2>Recorrido</h2><ul class="linea"><li>Otorgó ' + esc(s.creador) + ', ' + esc(cuando(s.fecha)) + '</li>'
+    + (s.autorizo ? '<li>' + (s.estado === 'Rechazada' ? 'Rechazó ' : 'Autorizó ') + esc(s.autorizo) + ', ' + esc(cuando(s.f_autorizo)) + '</li>' : '')
+    + (s.entrego ? '<li>Entregó ' + esc(s.entrego) + ', ' + esc(cuando(s.f_entrego)) + (s.obs_entrega ? ': ' + esc(s.obs_entrega) : '') + '</li>' : '')
+    + (s.imputo && !simple ? '<li>Imputó en SAO ' + esc(s.imputo) + ', ' + esc(cuando(s.f_imputo)) + '</li>' : '')
+    + (s.estado === 'Anulada' ? '<li>Anulada</li>' : '') + '</ul>';
+  // Acciones según el rol y el estado
+  if (P('autorizar') && s.estado === 'Por autorizar') h += '<div class="acciones" style="margin:0 0 10px"><button class="btn ok" data-aut="' + esc(s.id) + '">Autorizar</button><button class="btn sec" data-rech="' + esc(s.id) + '">Rechazar</button></div>';
+  if (P('entregar') && s.estado === 'Autorizada') {
+    h += '<div class="tarjeta"><h2 style="margin-top:0">Entregar</h2><p class="muted chico">Escribe lo que de verdad sale del almacén.</p>' + its.map(i => '<label for="en-' + esc(i.id) + '" style="margin-top:8px">' + esc(i.material) + ' <span class="muted">(' + esc(i.unidad) + ', pidieron ' + esc(fmt(i.cant)) + ')</span></label><input id="en-' + esc(i.id) + '" data-ent="' + esc(i.id) + '" inputmode="decimal" value="' + esc(String(i.cant).replace('.', ',')) + '">').join('')
+      + '<label for="en-obs" style="margin-top:8px">Observación (si hace falta)</label><input id="en-obs" placeholder="Ej.: faltó arena, llega el jueves" autocomplete="off"><button class="btn ok ancho" style="margin-top:12px" data-entregar="' + esc(s.id) + '">Confirmar entrega</button>'
+      + '<button class="btn sec ancho" style="margin-top:8px" data-sinmat="' + esc(s.id) + '">No hay nada de este material</button></div>';
+  }
+  if (P('imputar') && s.estado === 'Entregada') h += (s.centro && s.actividad_cod)
+    ? '<div class="tarjeta"><h2 style="margin-top:0">Imputar en SAO</h2><label for="sao">Consecutivo de SAO</label><input id="sao" inputmode="numeric" autocomplete="off"><button class="btn azul ancho" style="margin-top:12px" data-imputar="' + esc(s.id) + '">Marcar imputada en SAO</button></div>'
+    : '<div class="aviso mal">Para imputarla en SAO le falta ' + (s.centro ? 'el código de actividad' : 'el centro de costo') + '. Usa "Corregir actividad".</div>';
+  h += htmlCompartir(s);
+  const extra = [];
+  if (P('corregir') && ['Por autorizar', 'Autorizada', 'Entregada'].includes(s.estado)) extra.push('<button class="btn sec" data-corregir="' + esc(s.id) + '">Corregir actividad</button>');
+  if (((mia && P('otorgar')) || P('autorizar')) && ['Por autorizar', 'Autorizada'].includes(s.estado)) extra.push('<button class="btn sec" style="color:var(--bad)" data-anular="' + esc(s.id) + '">Anular salida</button>');
+  if (extra.length) h += '<div class="fila2" style="margin-top:10px">' + extra.join('') + '</div>';
+  const cs = comsDe(s.id);
+  h += '<h2>Comentarios</h2>' + (cs.length ? cs.map(c => '<div class="com"><b>' + esc(c.persona) + ' · ' + esc(cuando(c.fecha)) + '</b>' + esc(c.texto) + '</div>').join('') : '<p class="muted chico">Aquí conversan almacén, residente, dirección y costos sobre esta salida.</p>')
+    + '<textarea id="com-t" rows="2" placeholder="Escribe un comentario"></textarea><button class="btn sec ancho" style="margin-top:8px" data-comentar="' + esc(s.id) + '">Enviar comentario</button>';
+  detalle.el.innerHTML = h;
+}
+async function rechazar(id) {
+  const m = await pedirTexto('¿Por qué la rechazas?', 'Motivo (lo ve quien la otorgó)', { si: 'Rechazar', peligro: true });
+  if (m && accion('rechazar', { salida_id: id, motivo: m })) { toast('Rechazada.', 'ok'); pintarDetalle(); }
+}
+async function entregar(id) {
+  const its = itemsDe(id), datos = [];
+  let menos = 0;
+  for (const i of its) {
+    const inp = detalle.el.querySelector('[data-ent="' + CSS.escape(i.id) + '"]');
+    const v = aNumero(inp ? inp.value : '');
+    if (inp && inp.value.trim() !== '' && !(v >= 0)) { toast('Revisa la cantidad de ' + i.material + '.', 'error'); return; }
+    const val = isNaN(v) ? 0 : v; if (val < Number(i.cant)) menos++;
+    datos.push({ id: i.id, cant_ent: val });
+  }
+  if (menos && !(await confirmar('Vas a entregar menos de lo pedido en ' + menos + ' material(es). ¿Confirmas?', { si: 'Sí, entregar' }))) return;
+  if (accion('entregar', { salida_id: id, items: datos, obs: $('#en-obs', detalle.el).value })) { toast('Entrega registrada.', 'ok'); pintarDetalle(); }
+}
+function corregir(id) {
+  const s = vista.salidas.find(x => x.id === id); if (!s) return;
+  const sel = { centro: s.centro, codigo: s.actividad_cod, nombre: s.actividad };
+  if (!sel.centro && vista.centros.filter(c => c.activo).length === 1) sel.centro = vista.centros.find(c => c.activo).codigo;
+  const m = modal('<h2 style="margin-top:0">Corregir imputación</h2><p class="muted chico">Salida ' + esc(s.numero) + '. El cambio queda anotado en los comentarios.</p><div class="chips" id="co-c"></div><input type="search" id="co-q" placeholder="Buscar actividad" autocomplete="off"><div id="co-r" style="margin-top:10px"></div>'
+    + '<label for="co-m" style="margin-top:12px">Motivo (opcional)</label><input id="co-m" autocomplete="off"><button class="btn pri ancho" style="margin-top:12px" id="co-ok">Guardar cambio</button>');
+  const pinta = () => {
+    $('#co-c', m.el).innerHTML = vista.centros.filter(c => c.activo || c.codigo === sel.centro).map(c => '<button type="button" class="chip' + (sel.centro === c.codigo ? ' on' : '') + '" data-cc="' + esc(c.codigo) + '">' + esc(c.nombre) + '</button>').join('');
+    $('#co-r', m.el).innerHTML = htmlBuscarAct(sel.centro, $('#co-q', m.el).value, sel.codigo);
+  };
+  pinta();
+  m.el.addEventListener('input', e => { if (e.target.id === 'co-q') pinta(); });
+  m.el.addEventListener('click', e => {
+    const c = e.target.closest('[data-cc]'), a = e.target.closest('[data-act]');
+    if (c) { sel.centro = c.dataset.cc; pinta(); }
+    if (a) { const x = vista.actividades.find(z => z.codigo === a.dataset.act); if (x) { sel.codigo = x.codigo; sel.nombre = x.nombre; pinta(); } }
+    if (e.target.id === 'co-ok') {
+      if (sel.centro === s.centro && sel.codigo === s.actividad_cod) { toast('No cambiaste nada.', 'error'); return; }
+      if (!sel.centro || !sel.codigo) { toast('Escoge el centro de costo y una actividad de la lista.', 'error'); return; }
+      if (accion('corregir', { salida_id: id, centro: sel.centro, actividad_cod: sel.codigo, actividad: sel.nombre, razon: $('#co-m', m.el).value, id: uid('C') })) { m.cerrar(); toast('Imputación corregida.', 'ok'); pintarDetalle(); }
+    }
+  });
+}
+
+// ---------- Menú y conexión ----------
+function abrirConfig() {
+  const m = modal('<h2 style="margin-top:0">Conexión</h2><p class="muted chico">Pega la dirección de la implementación del Apps Script (termina en /exec).</p><label for="cf-u">Dirección</label><input id="cf-u" value="' + esc(cfg.url) + '" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off"><button class="btn pri ancho" style="margin-top:12px" id="cf-ok">Guardar</button>');
+  $('#cf-ok', m.el).addEventListener('click', () => {
+    const u = $('#cf-u', m.el).value.trim();
+    if (u && !/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) { toast('La dirección debe empezar por https://script.google.com/', 'error'); return; }
+    cfg.url = u; cfg.modo = 'real'; S.set('cfg', cfg); cargarEstado(); recalcular(); m.cerrar(); render(); toast('Guardado.', 'ok');
+  });
+}
+function abrirMenu() {
+  const demo = cfg.modo === 'demo';
+  const m = modal('<h2 style="margin-top:0">' + esc(ses.persona.nombre) + '</h2><p class="muted">' + esc(ses.persona.rol) + ' · código ' + esc(ses.persona.codigo) + '</p>'
+    + '<p class="chico">Última sincronización: ' + (ultima ? esc(cuando(fechaLocal(new Date(ultima)))) : 'nunca') + '. Cambios sin enviar: ' + cola.length + '.' + (errorSync ? '<br><span style="color:var(--bad)">' + esc(errorSync) + '</span>' : '') + '</p>'
+    + '<div class="opciones"><button class="btn azul" data-m="sync">Sincronizar ahora</button><button class="btn sec" data-m="todo">Volver a bajar todo</button>'
+    + (demo ? '<label class="marca"><input type="checkbox" id="m-ss"' + (S.get('demo_sinsenal', false) ? ' checked' : '') + '>Simular que no hay señal</label>' : '<button class="btn sec" data-m="config">Conexión</button>')
+    + '<button class="btn sec" data-m="salir">' + (demo ? 'Cambiar de persona' : 'Cerrar sesión') + '</button></div><p class="muted chico" style="margin-top:14px">Versión ' + VERSION + (demo ? ' · modo demostración' : '') + '</p>');
+  m.el.addEventListener('change', e => { if (e.target.id === 'm-ss') { S.set('demo_sinsenal', e.target.checked); if (!e.target.checked) sincronizar(); pintarCab(); } });
+  m.el.addEventListener('click', e => {
+    const b = e.target.closest('[data-m]'); if (!b) return;
+    const k = b.dataset.m; m.cerrar();
+    if (k === 'sync') sincronizar(); if (k === 'todo') sincronizar(true); if (k === 'config') abrirConfig(); if (k === 'salir') salir();
+  });
+}
+
+// ---------- Eventos ----------
+document.addEventListener('click', async e => {
+  prepararSonido();
+  const t = e.target.closest('button,a'); if (!t) return;
+  const d = t.dataset;
+  if ('tab' in d) { tab = d.tab; ui.hecha = null; S.set('tab', tab); render(); window.scrollTo(0, 0); return; }
+  if ('sync' in d) { sincronizar(); return; }
+  if ('menu' in d) { abrirMenu(); return; }
+  if ('config' in d) { abrirConfig(); return; }
+  if ('modo' in d) { cfg.modo = d.modo; S.set('cfg', cfg); cargarEstado(); recalcular(); render(); return; }
+  if ('demoReset' in d) { if (await confirmar('¿Borrar todo lo que hiciste en la demostración y volver a los datos de ejemplo?', { si: 'Reiniciar', peligro: true })) { S.del('demo_db'); S.del('demo_aids'); S.del(K('cola')); cargarEstado(); render(); toast('Ejemplo reiniciado.', 'ok'); } return; }
+  if ('demo' in d) { t.disabled = true; try { await entrar(d.demo, '1234'); } catch (x) { toast(x.message, 'error'); t.disabled = false; } return; }
+  if ('ver' in d) { verSalida(d.ver); return; }
+  if ('centro' in d) { borrador.centro = (P('simple') && borrador.centro === d.centro) ? '' : d.centro; const a = vista.actividades.find(x => x.codigo === borrador.actividad_cod); if (a && a.centro && a.centro !== d.centro) { borrador.actividad = ''; borrador.actividad_cod = ''; } guardarBorrador(); pintarApp(); return; }
+  if ('act' in d && $('#app').contains(t)) { const a = vista.actividades.find(x => x.codigo === d.act); if (a) { borrador.actividad = a.nombre; borrador.actividad_cod = a.codigo; guardarBorrador(); pintarApp(); } return; }
+  if ('actLibre' in d) { borrador.libre = true; borrador.actividad = ''; borrador.actividad_cod = ''; guardarBorrador(); pintarApp(); setTimeout(() => { const q = $('[data-b="actividad"]'); if (q) q.focus(); }, 50); return; }
+  if ('actLista' in d) { borrador.libre = false; borrador.actividad = ''; borrador.actividad_cod = ''; guardarBorrador(); pintarApp(); return; }
+  if ('actCambiar' in d) { borrador.actividad = ''; borrador.actividad_cod = ''; guardarBorrador(); pintarApp(); setTimeout(() => { const q = $('#n-buscar'); if (q) q.focus(); }, 50); return; }
+  if ('agregar' in d) { borrador.items.push({ material: '', cant: '', unidad: '' }); guardarBorrador(); pintarApp(); const k = borrador.items.length - 1; setTimeout(() => { const i = $('#m' + k); if (i) i.focus(); }, 50); return; }
+  if ('quitar' in d) { const i = +d.quitar, it = borrador.items[i]; if ((it.material || it.cant) && !(await confirmar('¿Quitar "' + (it.material || 'material ' + (i + 1)) + '" de la salida?', { si: 'Quitar', peligro: true }))) return; borrador.items.splice(i, 1); guardarBorrador(); pintarApp(); return; }
+  if ('otorgar' in d) { if (t.disabled) return; t.disabled = true; try { otorgar(); } finally { t.disabled = false; } return; }
+  if ('otra' in d) { ui.hecha = null; pintarApp(); window.scrollTo(0, 0); return; }
+  if ('copiar' in d) { const s = vista.salidas.find(x => x.id === d.copiar); if (s) copiar(textoSalida(s)); return; }
+  if ('mis' in d) { ui.mis = d.mis; pintarApp(); return; }
+  if ('alm' in d) { ui.alm = d.alm; pintarApp(); return; }
+  if ('conv' in d) { ui.conv = d.conv; pintarApp(); return; }
+  if ('selg' in d) { porActividad(vista.salidas.filter(s => s.estado === 'Entregada')).forEach(g => { if (g.k === d.selg) g.sal.forEach(s => ui.sel.add(s.id)); }); pintarApp(); return; }
+  if ('lote' in d) { if (t.disabled) return; t.disabled = true; try { await imputarLote(); } finally { t.disabled = false; } return; }
+  if ('sinmat' in d) { const m = await pedirTexto('¿Qué material no hay?', 'Lo ve quien otorgó la salida', { si: 'Avisar y cerrar la salida', peligro: true }); if (m && accion('sin_material', { salida_id: d.sinmat, motivo: m })) { toast('Avisado: la salida quedó cerrada por falta de material.', 'ok'); pintarDetalle(); } return; }
+  if ('adm' in d) { ui.adm = d.adm; pintarApp(); return; }
+  if ('aut' in d) { if (t.disabled) return; t.disabled = true; if (accion('autorizar', { salida_id: d.aut })) { toast('Autorizada.', 'ok'); pintarDetalle(); } else t.disabled = false; return; }
+  if ('rech' in d) { rechazar(d.rech); return; }
+  if ('entregar' in d) { if (t.disabled) return; t.disabled = true; try { await entregar(d.entregar); } finally { t.disabled = false; } return; }
+  if ('imputar' in d) { const v = $('#sao', detalle.el).value; if (accion('imputar', { salida_id: d.imputar, sao: v })) { toast('Marcada como imputada en SAO.', 'ok'); pintarDetalle(); } return; }
+  if ('corregir' in d) { corregir(d.corregir); return; }
+  if ('anular' in d) { const m = await pedirTexto('¿Por qué se anula la salida?', 'Motivo', { si: 'Anular', peligro: true }); if (m && accion('anular', { salida_id: d.anular, motivo: m })) { toast('Anulada.', 'ok'); pintarDetalle(); } return; }
+  if ('comentar' in d) { const ta = $('#com-t', detalle.el); if (accion('comentar', { salida_id: d.comentar, texto: ta.value, id: uid('C') })) pintarDetalle(); return; }
+  if ('csv' in d) {
+    const texto = csv();
+    if (d.csv === 'copiar') { copiar(texto); return; }
+    try { const blob = new Blob(['﻿' + texto], { type: 'text/csv;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'salidas-' + hoyISO() + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    catch (x) { toast('No pude descargar. Usa "Copiar CSV".', 'error'); }
+    return;
+  }
+  if ('persona' in d) { editarPersona(d.persona); return; }
+  if ('centroEd' in d) { editarCentro(d.centroEd); return; }
+  if ('actEd' in d) { editarActividad(d.actEd); return; }
+  if ('importar' in d) { importarActividades(); return; }
+});
+document.addEventListener('input', e => {
+  const t = e.target, d = t.dataset;
+  if (d.b && borrador) { borrador[d.b] = t.value; guardarBorrador(); return; }
+  if (d.it != null && borrador) { borrador.items[+d.it][d.f] = t.value; guardarBorrador(); return; }
+  if (t.id === 'n-buscar') { $('#n-res').innerHTML = htmlBuscarAct(borrador.centro, t.value, ''); return; }
+  if (t.id === 'alm-q') { ui.almQ = t.value; const g = { entregar: 'Autorizada', sao: 'Entregada', espera: 'Por autorizar' }[ui.alm]; $('#alm-l').innerHTML = htmlListaAlm(antiguas(filtroTexto(vista.salidas.filter(s => s.estado === g), ui.almQ))); return; }
+  if (t.id === 'adm-q') { ui.admQ = t.value; const pos = t.selectionStart; pintarApp(); const q = $('#adm-q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} return; }
+});
+document.addEventListener('change', e => {
+  const d = e.target.dataset;
+  if (d.con) { ui.con[d.con] = e.target.value; pintarApp(); return; }
+  if (d.sel) { if (e.target.checked) ui.sel.add(d.sel); else ui.sel.delete(d.sel); const b = $('[data-lote]'); if (b) b.textContent = textoLote(); }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'f-entrar') return;
+  e.preventDefault();
+  const b = e.target.querySelector('button[type=submit]'); if (b.disabled) return; b.disabled = true; b.textContent = 'Entrando…';
+  try { await entrar($('#e-cod').value, $('#e-cla').value); }
+  catch (x) { toast(x.message === 'Failed to fetch' ? 'No hay conexión con el servidor.' : x.message, 'error'); b.disabled = false; b.textContent = 'Entrar'; }
+});
+window.addEventListener('online', () => sincronizar());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizar(); });
+// Almacén y quien autoriza revisan cada 15 segundos; los demás, cada 45.
+let ultimoPoll = Date.now();
+setInterval(() => {
+  if (document.visibilityState !== 'visible' || !ses) return;
+  const cada = estadoVigilado() ? 15000 : 45000;
+  if (Date.now() - ultimoPoll >= cada) { ultimoPoll = Date.now(); sincronizar(); }
+}, 5000);
+try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+
+// ---------- Arranque ----------
+if (!cfg.modo) { cfg.modo = 'demo'; S.set('cfg', cfg); cargarEstado(); }
+recalcular(); render();
+if (ses) sincronizar();
+}
+
+</script>
+</body>
+</html>

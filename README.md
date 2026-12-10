@@ -1,0 +1,82 @@
+# Salidas de Almacén · prototipo 0.2
+
+App para reemplazar el talonario físico de salidas del almacén de obra, pensada como una extensión de SAO (usa la paleta de la web de SAO: verde lima `#86bc25`, morado oscuro `#221543`, negro y blanco; no es un producto oficial de SAO).
+Un solo `index.html` que funciona en el iPhone, guarda primero en el celular y sincroniza con un Google Sheet a través de un Apps Script.
+
+## Cómo funciona
+
+1. **Otorgar** (maestros, SISO, residente, director): se llena como el talonario: para qué trabajo, materiales (cantidad, unidad, material), quién recoge y una nota. Sale un número como `M1-1210-3` que se puede mandar por WhatsApp.
+2. **Visto bueno** (residente o director): solo para quien tenga marcado "necesita visto bueno". Por defecto los maestros autorizan sus propias salidas y el SISO necesita visto bueno; el residente o el administrador lo cambian por persona.
+3. **Almacén** (almacenista): las salidas autorizadas le llegan solas cada 15 segundos con sonido, vibración y la marca "Nueva", mientras la app esté abierta. Escribe lo que de verdad entregó (puede ser menos) o cierra la salida si no hay material. En "Para SAO" ve las entregas agrupadas por actividad con los totales y marca varias como imputadas con un solo consecutivo.
+4. **Consolidado** (residente, director, almacenista, costos, administrador): lista con filtros y vistas de por imputar, imputadas (por consecutivo SAO), totales por actividad y por material (entregado y por entregar). Cada vista se copia o descarga en CSV con `;` para el Excel en español.
+5. **Comentarios** en cada salida. Residente, director, almacenista y costos pueden **corregir la actividad**; el cambio queda anotado.
+6. **Equipo y administración**: el residente y el director manejan a maestros, SISO y almacenistas. Costos y el administrador manejan a todos (también eliminan personas), los centros de costo y las actividades (se pueden pegar desde SAO).
+
+Estados: Por autorizar → Autorizada → Entregada → Imputada SAO. También Rechazada (incluye "sin material") y Anulada. Los maestros y el SISO ven nombres más sencillos: Esperando visto bueno, Lista para recoger, Entregada.
+
+**Actividad sin código.** Si el maestro no encuentra el trabajo en la lista, lo escribe. La salida queda sin código de SAO (y a veces sin centro de costo) y se marca en rojo en "Para SAO". No se puede imputar hasta que el almacén, el residente o costos la corrijan.
+
+## Modo demostración
+
+Si no hay conexión configurada, la app abre en modo demostración con datos de ejemplo (clave 1234 para todos). Las mismas reglas del Apps Script corren dentro de la app, así que lo que pase ahí es lo mismo que pasará con la hoja real. En el menú está "Simular que no hay señal" para probar que nada se pierde.
+
+## Instalar el Apps Script
+
+Las instrucciones paso a paso están al inicio de `apps-script/Code.gs`. Resumen: Sheet nuevo → Extensiones → Apps Script → pegar → escribir `ADMIN_CLAVE` → ejecutar `instalar()` → borrar la clave → Implementar como aplicación web (Ejecutar como: Yo; Acceso: Cualquier usuario) → pegar la dirección `/exec` en la app (Salir de la demostración → Conexión).
+
+`Code.gs` se guarda en el PC, **no** en el repositorio público.
+
+## Estructura de la hoja
+
+Todas las columnas van como texto, menos `cant` y `cant_ent`. Las columnas solo se pueden **agregar al final**; si se mueven, el script avisa y no guarda.
+
+| Hoja | Columnas |
+|---|---|
+| Personas | id, codigo, nombre, rol, clave_hash, admin, visto_bueno, activo, act, act_por |
+| Salidas | id, numero, fecha, creador_id, creador, centro, actividad_cod, actividad, recibe, nota, estado, autorizo, f_autorizo, motivo, entrego, f_entrego, obs_entrega, imputo, f_imputo, sao, act, act_por |
+| Items | id, salida_id, numero, material, unidad, cant, cant_ent, obs |
+| Comentarios | id, salida_id, numero, fecha, persona, texto |
+| Actividades | codigo, nombre, centro, activa |
+| Centros | codigo, nombre, activo |
+| Registro | fecha, aid, persona, accion, numero, detalle |
+
+- `clave_hash`: la clave cifrada (SHA-256). La clave real nunca queda escrita.
+- `act`: hora del último cambio (UTC); sirve para que cada celular baje solo lo nuevo.
+- `SI` / `NO` en las columnas de sí o no.
+- `Registro` guarda cada acción con quién la hizo; también evita que una acción reenviada se aplique dos veces.
+
+## Roles
+
+| Rol | Pantallas | Puede |
+|---|---|---|
+| Maestro, SISO | Nueva, Mis salidas (pantalla sencilla, sin códigos) | Otorgar y ver sus salidas |
+| Residente, Director | Nueva, Mis salidas, Autorizar, Consolidado, Equipo | Otorgar, autorizar o rechazar, corregir actividad, consolidados, crear y cambiar maestros, SISO y almacenistas |
+| Almacenista | Almacén, Consolidado | Entregar, cerrar por falta de material, imputar en SAO (una o varias), corregir actividad, consolidados. No maneja personas |
+| Costos, Administrador | Consolidado, Admin | Acceso completo: imputar, corregir, consolidados, personas (crear, cambiar rol, eliminar), centros de costo y actividades |
+
+- Costos y el administrador no otorgan, autorizan ni entregan salidas: así quien controla no es el mismo que mueve material. Si lo quieres distinto, se cambia en `PERMISOS` (al inicio del núcleo, igual en `index.html` y `Code.gs`).
+- La marca "darle también permisos de administrador" se le puede dar a cualquier otro rol.
+- Siempre tiene que quedar al menos un administrador activo, y nadie se puede eliminar ni desactivar a sí mismo.
+
+## Seguridad
+
+- Cada persona entra con su código y una clave de 4 a 8 números. Después de 5 intentos fallidos, ese código queda bloqueado 10 minutos.
+- El servidor revisa permisos y estados en cada acción; la app no puede saltárselos.
+- Sin claves ni datos personales en el repositorio.
+
+## Publicar en GitHub Pages
+
+Subir `index.html`, `manifest.webmanifest`, `sw.js` y los íconos a un repositorio (por ejemplo `salidas-almacen`), activar Pages y abrir en Safari → Compartir → Agregar a inicio. Cuando cambies `index.html`, cambia también `VERSION` en `sw.js`.
+
+## Notas de la 0.2
+
+- La hoja no cambia de columnas: si ya montaste la 0.1, solo pega el nuevo `Code.gs` y publica una nueva versión de la implementación.
+- "Tiempo real" quiere decir que el celular del almacén pregunta cada 15 segundos mientras la app está abierta. Apps Script no puede mandar notificaciones con la app cerrada; para eso haría falta otro servicio.
+- Ese ritmo de consultas usa más cuota de Apps Script. Si la hoja se pone lenta, se sube el intervalo en `app` (buscar "cada 15 segundos").
+
+## Pendiente para versiones siguientes
+
+- Cruzar con el exporte de SAO para encontrar salidas entregadas que no se imputaron.
+- Catálogo de materiales con código SAO (hoy el material es texto libre con sugerencias).
+- Firma o foto del trabajador al recibir.
+- Ajustar el desprendible a la foto del talonario físico.

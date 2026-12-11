@@ -110,6 +110,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .enl.falta-b{border-color:#e8a200;background:var(--warnbg)}
 .enl p{margin:0 0 8px}
 .cod-i{display:block;font-size:13px;color:var(--muted)}
+.soltar{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:140px;border:3px dashed var(--lima);border-radius:16px;background:var(--acentobg);text-align:center;padding:16px;cursor:pointer;font-weight:400}
+.soltar b{font-size:19px}.soltar span{font-size:15px;color:var(--muted)}
+.soltar.encima{background:#dcefb5;border-style:solid}
 .quitar{border:0;background:var(--badbg);color:var(--bad);width:56px;height:56px;border-radius:12px;font-size:26px;cursor:pointer}
 .sal{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--gris);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer}
 .sal span{display:block}
@@ -229,6 +232,27 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .marca.chica{min-height:48px}
 .barra-lote{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));padding:8px 0;background:linear-gradient(transparent,var(--bg) 30%)}
 @media (prefers-reduced-motion:no-preference){.hoja{animation:sube .18s ease-out}@keyframes sube{from{transform:translateY(30px);opacity:.6}}}
+/* ---------- Computador: menú a la izquierda, salidas en dos columnas y ventanas centradas ---------- */
+@media (min-width:900px){
+  body{padding-bottom:24px;padding-left:232px}
+  body.sin-nav{padding-left:0}
+  #cab{padding-left:24px;padding-right:24px}
+  .cab-in{max-width:none}
+  #nav{top:0;bottom:0;left:0;right:auto;width:232px;border-top:0;border-right:1px solid var(--line);padding:16px 12px;z-index:15;overflow:auto}
+  .nav-in{grid-auto-flow:row;grid-auto-rows:min-content;grid-auto-columns:auto;gap:6px}
+  .tab{flex-direction:row;justify-content:flex-start;gap:12px;min-height:52px;font-size:16px;padding:8px 14px}
+  .tab svg{width:22px;height:22px;flex:none}
+  .tab .n{position:static;margin-left:auto}
+  .tab.on{box-shadow:inset 4px 0 0 var(--lima)}
+  main{max-width:1180px;padding:24px 32px 40px}
+  #app[data-tab=nueva]{max-width:760px}
+  .lista-sal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}
+  .fondo{align-items:center;padding:24px}
+  .hoja{border-radius:20px;max-width:860px;max-height:90vh}
+  #toast{left:calc(50% + 116px);bottom:24px}
+  .barra-lote{bottom:0}
+}
+@media (min-width:1400px){.lista-sal{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:420px){.datos{grid-template-columns:1fr}.datos dt{margin-top:6px}.numgrande{font-size:38px}}
 </style>
 </head>
@@ -631,7 +655,7 @@ function procesar(db, req, h) {
 // ===================== APP (pantallas) =====================
 // Salidas de Almacén · versión 0.2 (prototipo, roles por pantalla, colores de SAO)
 {
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 // ---------- Botón "x" para borrar rápido cualquier caja de texto ----------
 const TIPOS_X = ['', 'text', 'search', 'tel', 'email', 'url', 'number', 'password'];
 function ponerX(raiz) {
@@ -641,9 +665,14 @@ function ponerX(raiz) {
     if (el.dataset.x || el.readOnly || el.disabled || el.dataset.sinx !== undefined) return;
     if (el.tagName === 'INPUT' && !TIPOS_X.includes((el.getAttribute('type') || '').toLowerCase())) return;
     el.dataset.x = '1';
+    // Mover una caja en la página le quita el foco: si la persona está escribiendo, se le devuelve con el cursor donde iba.
+    const activa = document.activeElement === el;
+    let ini = null, fin = null;
+    if (activa) { try { ini = el.selectionStart; fin = el.selectionEnd; } catch (e) {} }
     const w = document.createElement('span');
     w.className = 'cx' + (el.tagName === 'TEXTAREA' ? ' cx-area' : '');
     el.parentNode.insertBefore(w, el); w.appendChild(el);
+    if (activa) { el.focus(); try { if (ini != null) el.setSelectionRange(ini, fin); } catch (e) {} }
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'x-borrar'; b.tabIndex = -1; b.setAttribute('aria-label', 'Borrar el texto');
     b.innerHTML = '<span>×</span>';
@@ -1078,6 +1107,7 @@ function pintarApp() {
   const ts = pestanas();
   if (!ts.find(t => t[0] === tab)) tab = ts.length ? ts[0][0] : '';
   const f = { nueva: htmlNueva, mis: htmlMis, autorizar: htmlAutorizar, almacen: htmlAlmacen, consulta: htmlConsulta, admin: htmlAdmin }[tab];
+  app.dataset.tab = tab;
   app.innerHTML = f ? f() : '<div class="vacio">No tienes pantallas asignadas. Habla con el administrador.</div>';
   firmaPintada = huella(); tabPintada = tab;
   // Al volver a dibujar la misma pantalla, se queda donde estaba (no salta arriba ni abajo)
@@ -1109,11 +1139,12 @@ function htmlEntrar() {
 // Palabras que en obra se usan por otras (el buscador las prueba también)
 const SINONIMOS = { puntilla: ['clavo'], clavo: ['puntilla'], hierro: ['acero', 'varilla'], varilla: ['acero'], triturado: ['grava', 'gravilla'], gravilla: ['grava', 'triturado'],
   grava: ['triturado'], pegante: ['pega', 'pegacor'], pegacor: ['pegante'], pintura: ['vinilo'], vinilo: ['pintura'], tubo: ['tuberia'], tuberia: ['tubo'],
-  ladrillo: ['bloque'], bloque: ['ladrillo'], guantes: ['guante'], desmoldante: ['desencofrante', 'acpm'], desencofrante: ['desmoldante'], tapaboca: ['tapabocas'] };
+  ladrillo: ['bloque'], bloque: ['ladrillo'], guantes: ['guante'], desmoldante: ['desencofrante', 'acpm'], desencofrante: ['desmoldante'], tapaboca: ['tapabocas'],
+  negro: ['rec', 'recocido'], recocido: ['rec'], corte: ['abrasivo', 'radial'], pulidora: ['disco'], cal: ['hidratada'], galon: ['gl'], tornillo: ['chazo'] };
 let indiceIns = null;
 function indiceInsumos() {
   if (indiceIns) return indiceIns;
-  indiceIns = (vista.insumos || []).map(x => ({ x, pal: claveTexto(x.nombre).split(' ').filter(Boolean), cod: claveTexto(x.codigo) }));
+  indiceIns = (vista.insumos || []).map(x => { const k = claveTexto(x.nombre); return { x, pal: k.split(' ').filter(Boolean), junto: k.replace(/ /g, ''), cod: claveTexto(x.codigo) }; });
   return indiceIns;
 }
 function parecido(a, b) {   // cuántas letras hay que cambiar para ir de a a b (corta en 3)
@@ -1146,21 +1177,24 @@ function buscarInsumos(q, lim) {
     if (ka === kq || (kq.length >= 3 && ka.includes(kq))) extra[a.codigo] = { p: (ka === kq ? 20 : 10) + Math.min(a.veces || 0, 10), t: a.texto };
   });
   const uso = usoInsumos(), r = [];
-  indiceInsumos().forEach(({ x, pal, cod }) => {
-    let p = 0, todas = true;
+  indiceInsumos().forEach(({ x, pal, junto, cod }) => {
+    let p = 0, n = 0;
     for (const w of qs) {
-      if (cod === w || cod.startsWith(w) && w.length >= 3) { p += 4; continue; }
+      if (cod === w || cod.startsWith(w) && w.length >= 3) { p += 4; n++; continue; }
       let v = puntajePalabra(w, pal);
+      if (!v && w.length >= 5 && junto.includes(w)) v = 2;   // "tapabocas" en "Tapa bocas"
       if (!v && SINONIMOS[w]) SINONIMOS[w].forEach(o => { v = Math.max(v, puntajePalabra(o, pal) * 0.8); });
-      if (!v) { todas = false; break; }
-      p += v;
+      if (v) { p += v; n++; }
     }
     const al = extra[x.codigo];
-    if (!todas && !al) return;
-    if (!todas) p = 0;
-    r.push({ x, p: p + (al ? al.p : 0) + Math.min(uso[x.codigo] || 0, 8) * 0.3, alias: al ? al.t : '' });
+    if (!n && !al) return;
+    r.push({ x, n, p: p + (al ? al.p : 0) + Math.min(uso[x.codigo] || 0, 8) * 0.3, alias: al ? al.t : '' });
   });
-  return r.sort((a, b) => b.p - a.p || a.x.nombre.localeCompare(b.x.nombre, 'es')).slice(0, lim || 8);
+  // Primero los que tienen todas las palabras; si no hay, los que tienen más palabras (marcados como "parecidos")
+  const todas = r.filter(z => z.n === qs.length || z.alias), algunas = r.filter(z => z.n < qs.length && !z.alias);
+  const orden = (a, b) => b.n - a.n || b.p - a.p || a.x.nombre.localeCompare(b.x.nombre, 'es');
+  if (todas.length) return todas.sort(orden).slice(0, lim || 8);
+  return algunas.sort(orden).slice(0, lim || 8).map(z => Object.assign(z, { parcial: true }));
 }
 // Cuántas veces ha pedido cada insumo esta persona (o la obra, si la persona revisa)
 function usoInsumos() {
@@ -1267,7 +1301,7 @@ function htmlResMat(i, q) {
     return f.length ? '<p class="paso" style="margin-top:6px">' + (simple ? 'Los que más pides' : 'Los más pedidos') + '</p><div class="opciones">' + f.map(x => op(x)).join('') + '</div>' : '';
   }
   const r = buscarInsumos(q, 8);
-  return r.length ? '<div class="opciones">' + r.map(z => op(z.x, z.alias)).join('') + '</div>' : '<p class="muted chico">No encontré "' + esc(q) + '". Prueba con otra palabra o escríbelo tú.</p>';
+  return r.length ? (r[0].parcial ? '<p class="muted chico" style="margin:6px 0">Ninguno tiene todas esas palabras. ¿Es alguno de estos?</p>' : '') + '<div class="opciones">' + r.map(z => op(z.x, z.alias)).join('') + '</div>' : '<p class="muted chico">No encontré "' + esc(q) + '". Prueba con otra palabra o escríbelo tú.</p>';
 }
 function llenarListas() {
   const mats = {}, recs = {};
@@ -1345,11 +1379,11 @@ function htmlMis() {
   const nom = P('simple') ? { todas: 'Todas', pend: 'Esperando visto bueno', aut: 'Para recoger', ent: 'Entregadas', rech: 'Rechazadas' } : { todas: 'Todas', pend: 'Por autorizar', aut: 'Autorizadas', ent: 'Entregadas', rech: 'Rechazadas' };
   const l = recientes(mias.filter(f[ui.mis]));
   return '<h1>Mis salidas</h1><div class="chips">' + Object.keys(nom).map(k => '<button class="chip' + (ui.mis === k ? ' on' : '') + '" data-mis="' + k + '">' + nom[k] + ' (' + mias.filter(f[k]).length + ')</button>').join('') + '</div>'
-    + (l.length ? l.slice(0, 80).map(tarjeta).join('') : '<div class="vacio">No hay salidas aquí.</div>');
+    + (l.length ? '<div class="lista-sal">' + l.slice(0, 80).map(tarjeta).join('') + '</div>' : '<div class="vacio">No hay salidas aquí.</div>');
 }
 function htmlAutorizar() {
   const l = antiguas(vista.salidas.filter(s => s.estado === 'Por autorizar'));
-  return '<h1>Por autorizar</h1>' + (l.length ? '<p class="muted">' + l.length + ' salida(s) esperando tu visto bueno.</p>' + l.map(s => tarjeta(s) + '<div class="acciones"><button class="btn ok" data-aut="' + esc(s.id) + '">Autorizar</button><button class="btn sec" data-rech="' + esc(s.id) + '">Rechazar</button></div>').join('') : '<div class="vacio">No hay salidas esperando visto bueno.</div>');
+  return '<h1>Por autorizar</h1>' + (l.length ? '<p class="muted">' + l.length + ' salida(s) esperando tu visto bueno.</p>' + '<div class="lista-sal">' + l.map(s => '<div>' + tarjeta(s) + '<div class="acciones"><button class="btn ok" data-aut="' + esc(s.id) + '">Autorizar</button><button class="btn sec" data-rech="' + esc(s.id) + '">Rechazar</button></div></div>').join('') + '</div>' : '<div class="vacio">No hay salidas esperando visto bueno.</div>');
 }
 function filtroTexto(l, q) {
   const p = norm(q).split(/\s+/).filter(Boolean); if (!p.length) return l;
@@ -1366,7 +1400,7 @@ function htmlAlmacen() {
 }
 function htmlListaAlm(l) {
   if (ui.alm === 'sao') return htmlPorImputar(l);
-  return l.length ? l.map(tarjeta).join('') : '<div class="vacio">Nada por aquí.</div>';
+  return l.length ? '<div class="lista-sal">' + l.map(tarjeta).join('') + '</div>' : '<div class="vacio">Nada por aquí.</div>';
 }
 
 // ---------- Consolidados: lo que falta imputar, lo imputado y los totales ----------
@@ -1474,7 +1508,7 @@ function htmlConsulta() {
   if (v === 'act') return h + htmlPorActividadVista(l);
   if (v === 'mat') return h + htmlPorMaterial(l, filtrarConsulta(true).filter(s => s.estado === 'Autorizada'));
   return h + '<p class="muted chico">' + l.length + ' salida(s)' + (l.length > 100 ? ', se muestran las 100 más recientes' : '') + '. El CSV trae una fila por material.</p>'
-    + (l.length ? l.slice(0, 100).map(tarjeta).join('') : '<div class="vacio">No hay salidas con esos filtros.</div>');
+    + (l.length ? '<div class="lista-sal">' + l.slice(0, 100).map(tarjeta).join('') + '</div>' : '<div class="vacio">No hay salidas con esos filtros.</div>');
 }
 function csv() {
   const cel = v => { let t = String(v == null ? '' : v); if (/^[=+\-@]/.test(t)) t = "'" + t; return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
@@ -1526,8 +1560,8 @@ function htmlAdmin() {
     const l = q ? buscarInsumos(q, 60).map(z => z.x) : ins.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).slice(0, 60);
     const al = (vista.alias || []).filter(a => a.tipo === 'insumo').sort((a, b) => (b.veces || 0) - (a.veces || 0));
     const porCod = {}; ins.forEach(x => { porCod[x.codigo] = x; });
-    h += '<div class="aviso info">' + ins.length + ' insumos activos' + (base.cat ? ' · última carga ' + esc(cuando(fechaLocal(new Date(base.cat)))) : '') + '. Cuando lleguen materiales nuevos a obra, vuelve a pegar el inventario de SAO.</div>'
-      + '<button class="btn pri ancho" data-imp-ins style="margin-bottom:12px">Pegar inventario de SAO</button>'
+    h += '<div class="aviso info">' + ins.length + ' insumos activos' + (base.cat ? ' · última carga ' + esc(cuando(fechaLocal(new Date(base.cat)))) : '') + '. Cuando lleguen materiales nuevos a obra, vuelve a cargar el inventario de SAO. En el computador puedes arrastrar el Excel a esta pantalla.</div>'
+      + '<button class="btn pri ancho" data-imp-ins style="margin-bottom:12px">Cargar inventario de SAO (Excel)</button>'
       + '<input type="search" id="adm-q" value="' + esc(ui.admQ) + '" placeholder="Buscar insumo (prueba con errores: cemeto, puntilla)" autocomplete="off" style="margin-bottom:12px">'
       + '<div class="opciones lista-adm">' + l.map(x => '<div class="op"><span><b>' + esc(x.nombre) + '</b><small>' + esc(x.codigo) + ' · ' + esc(x.unidad) + (x.saldo !== '' && x.saldo != null ? ' · saldo ' + esc(fmt(x.saldo)) : '') + '</small></span></div>').join('') + '</div>'
       + (al.length ? '<h2>Lo que la app ya aprendió</h2><p class="muted chico">Cómo escriben en obra cada insumo, según lo que enlazó el almacén.</p><div class="tarjeta"><table><thead><tr><th>Escriben</th><th>Es el insumo</th></tr></thead><tbody>'
@@ -1608,6 +1642,55 @@ function editarActividad(cod) {
     + '<label class="marca" style="margin-top:12px"><input type="checkbox" id="aa-a"' + (a.activa ? ' checked' : '') + '>Activa</label><button class="btn pri ancho" type="submit">Guardar</button></form>');
   $('#f-act', m.el).addEventListener('submit', e => { e.preventDefault(); if (accion('actividad_guardar', { actividad: { codigo: $('#aa-c', m.el).value, nombre: $('#aa-n', m.el).value, centro: $('#aa-x', m.el).value, activa: $('#aa-a', m.el).checked } })) { m.cerrar(); toast('Guardado.', 'ok'); } });
 }
+// ---------- Leer un Excel (.xlsx) sin librerías: un .xlsx es un zip con XML adentro ----------
+const colNum = ref => { let n = 0; const m = /^[A-Z]+/.exec(ref || ''); if (!m) return -1; for (const ch of m[0]) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+async function leerXlsx(buf) {
+  const d = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder();
+  let fin = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 70000); i--) if (d.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+  if (fin < 0) throw new Error('El archivo no parece un Excel (.xlsx). Si es un .xls viejo, ábrelo y guárdalo como .xlsx.');
+  const n = d.getUint16(fin + 10, true), arch = {};
+  let p = d.getUint32(fin + 16, true);
+  for (let k = 0; k < n && d.getUint32(p, true) === 0x02014b50; k++) {
+    const ln = d.getUint16(p + 28, true), le = d.getUint16(p + 30, true), lc = d.getUint16(p + 32, true);
+    arch[dec.decode(u8.subarray(p + 46, p + 46 + ln))] = { metodo: d.getUint16(p + 10, true), tam: d.getUint32(p + 20, true), off: d.getUint32(p + 42, true) };
+    p += 46 + ln + le + lc;
+  }
+  const sacar = async nombre => {
+    const f = arch[nombre]; if (!f) return null;
+    const ini = f.off + 30 + d.getUint16(f.off + 26, true) + d.getUint16(f.off + 28, true), datos = u8.subarray(ini, ini + f.tam);
+    if (f.metodo === 0) return dec.decode(datos);
+    if (f.metodo !== 8 || typeof DecompressionStream === 'undefined') throw new Error('Este navegador no puede abrir el Excel. Copia y pega las filas.');
+    return await new Response(new Blob([datos]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+  const xml = t => new DOMParser().parseFromString(t, 'application/xml');
+  const textos = [], tss = await sacar('xl/sharedStrings.xml');
+  if (tss) Array.from(xml(tss).getElementsByTagName('si')).forEach(si => textos.push(Array.from(si.getElementsByTagName('t')).map(t => t.textContent).join('')));
+  let ruta = 'xl/worksheets/sheet1.xml';   // la primera hoja del libro
+  try {
+    const wb = xml(await sacar('xl/workbook.xml')), rels = xml(await sacar('xl/_rels/workbook.xml.rels'));
+    const h1 = wb.getElementsByTagName('sheet')[0], rid = h1.getAttribute('r:id');
+    const r = Array.from(rels.getElementsByTagName('Relationship')).find(x => x.getAttribute('Id') === rid);
+    if (r) { const t = r.getAttribute('Target'); ruta = t.startsWith('/') ? t.slice(1) : 'xl/' + t.replace(/^\.\//, ''); }
+  } catch (e) {}
+  const hoja = await sacar(ruta); if (!hoja) throw new Error('No encontré la hoja dentro del Excel.');
+  return Array.from(xml(hoja).getElementsByTagName('row')).map(row => {
+    const f = []; let sig = 0;
+    Array.from(row.getElementsByTagName('c')).forEach(c => {
+      const col = c.getAttribute('r') ? colNum(c.getAttribute('r')) : sig, t = c.getAttribute('t');
+      const v = c.getElementsByTagName('v')[0], is = c.getElementsByTagName('is')[0];
+      f[col] = t === 's' && v ? (textos[+v.textContent] || '') : t === 'inlineStr' && is ? Array.from(is.getElementsByTagName('t')).map(x => x.textContent).join('') : v ? v.textContent : '';
+      sig = col + 1;
+    });
+    return Array.from(f, x => x == null ? '' : String(x).trim());
+  });
+}
+// Un CSV o texto: separado por tabulador, punto y coma o coma
+function filasDeTexto(t) {
+  const lineas = String(t || '').split(/\r?\n/).filter(l => l.trim());
+  const sep = lineas.some(l => l.includes('\t')) ? '\t' : lineas.some(l => l.includes(';')) ? ';' : ',';
+  return lineas.map(l => l.split(sep).map(x => x.replace(/^"|"$/g, '').trim()));
+}
 // Número copiado de Excel: "1.200,5", "1,200.5", "2,5", "2.5" o "1.200" (miles)
 function numeroPegado(v) {
   let t = String(v == null ? '' : v).replace(/[\s$]/g, '');
@@ -1617,30 +1700,51 @@ function numeroPegado(v) {
   else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
   const n = Number(t); return isFinite(n) ? String(n) : '';
 }
-// Pegar el inventario de SAO (tal cual se copia del Excel "Estado del inventario") o 3 columnas: código, nombre, unidad
-function importarInsumos() {
-  const m = modal('<h2 style="margin-top:0">Pegar inventario de SAO</h2><p class="muted chico">Abre en Excel el "Estado del inventario" de SAO, selecciona desde el encabezado (Insumo, Nombre, Und…) hasta la última fila, copia y pega aquí. También sirve una lista de tres columnas: código, nombre y unidad.</p>'
-    + '<textarea id="imp" rows="8" placeholder="Insumo&#9;Nombre&#9;Und&#9;…&#9;Saldo&#10;09353&#9;Cemento gris…&#9;Und&#9;…&#9;120"></textarea><p id="imp-v" class="muted chico" style="margin-top:8px"></p>'
-    + '<label class="marca"><input type="checkbox" id="imp-r" checked>Los que no estén en esta lista quedan inactivos (ya no salen al buscar)</label>'
-    + '<button class="btn pri ancho" id="imp-ok">Cargar insumos</button>');
-  const leer = () => {
-    const filas = $('#imp', m.el).value.split(/\r?\n/).map(l => l.split('\t').map(x => x.trim())).filter(f => f.some(Boolean));
-    let col = { cod: 0, nom: 1, und: 2, saldo: -1 }, desde = 0;
-    const cab = filas.findIndex(f => /^insumo$/i.test(f[0] || '') || /^c[oó]digo$/i.test(f[0] || ''));
-    if (cab >= 0) {
-      const c = filas[cab].map(x => norm(x));
-      col = { cod: 0, nom: Math.max(1, c.indexOf('nombre')), und: c.findIndex(x => x === 'und' || x === 'unidad'), saldo: c.indexOf('saldo') };
-      if (col.und < 0) col.und = 2; desde = cab + 1;
-    }
-    return filas.slice(desde).filter(f => /^[A-Za-z0-9.\-]{2,}$/.test(f[col.cod] || '') && f[col.nom])
-      .map(f => ({ codigo: f[col.cod], nombre: f[col.nom], unidad: (f[col.und] || 'und').toLowerCase(), saldo: col.saldo >= 0 ? numeroPegado(f[col.saldo]) : '' }));
+// Cargar el inventario de SAO: arrastrando el Excel, escogiéndolo o pegando las filas
+function insumosDeFilas(filas) {
+  filas = filas.filter(f => f.some(Boolean));
+  let col = { cod: 0, nom: 1, und: 2, saldo: -1 }, desde = 0;
+  const cab = filas.findIndex(f => /^insumo$/i.test(f[0] || '') || /^c[oó]digo$/i.test(f[0] || ''));
+  if (cab >= 0) {
+    const c = filas[cab].map(x => norm(x));
+    col = { cod: 0, nom: Math.max(1, c.indexOf('nombre')), und: c.findIndex(x => x === 'und' || x === 'unidad'), saldo: c.indexOf('saldo') };
+    if (col.und < 0) col.und = 2; desde = cab + 1;
+  }
+  return filas.slice(desde).filter(f => /^[A-Za-z0-9.\-]{2,}$/.test(f[col.cod] || '') && f[col.nom])
+    .map(f => ({ codigo: f[col.cod], nombre: f[col.nom], unidad: (f[col.und] || 'und').toLowerCase(), saldo: col.saldo >= 0 ? numeroPegado(f[col.saldo]) : '' }));
+}
+function importarInsumos(archivo) {
+  const m = modal('<h2 style="margin-top:0">Cargar inventario de SAO</h2>'
+    + '<label class="soltar" id="imp-z" for="imp-f"><b>Arrastra aquí el Excel del inventario</b><span>o toca para escogerlo (.xlsx o .csv)</span></label><input type="file" id="imp-f" accept=".xlsx,.csv,.txt" hidden>'
+    + '<details style="margin:12px 0"><summary class="chico">O pega las filas copiadas del Excel</summary><textarea id="imp" rows="6" style="margin-top:8px" placeholder="Insumo&#9;Nombre&#9;Und&#9;…&#9;Saldo"></textarea></details>'
+    + '<p id="imp-v" class="muted chico"></p>'
+    + '<label class="marca"><input type="checkbox" id="imp-r" checked>Los que no estén en este inventario quedan inactivos (ya no salen al buscar)</label>'
+    + '<button class="btn pri ancho" id="imp-ok" disabled>Cargar insumos</button>');
+  let lista = [];
+  const mostrar = (l, origen) => {
+    lista = l; $('#imp-ok', m.el).disabled = !l.length;
+    $('#imp-v', m.el).innerHTML = l.length ? '<b>' + l.length + ' insumos</b> en ' + esc(origen) + '. Primero: ' + esc(l[0].codigo + ' · ' + l[0].nombre + ' (' + l[0].unidad + ')') + (l[0].saldo !== '' ? ' · saldo ' + esc(fmt(l[0].saldo)) : '') : 'No reconozco insumos. Revisa que traiga las columnas Insumo, Nombre y Und.';
   };
-  $('#imp', m.el).addEventListener('input', () => { const l = leer(); $('#imp-v', m.el).textContent = l.length ? l.length + ' insumos. Primero: ' + l[0].codigo + ' · ' + l[0].nombre + ' (' + l[0].unidad + ')' : 'No reconozco insumos todavía.'; });
+  const cargar = async f => {
+    if (!f) return;
+    $('#imp-v', m.el).textContent = 'Leyendo ' + f.name + '…';
+    try {
+      const filas = /\.xlsx$/i.test(f.name) ? await leerXlsx(await f.arrayBuffer()) : filasDeTexto(await f.text());
+      mostrar(insumosDeFilas(filas), f.name);
+    } catch (e) { $('#imp-v', m.el).textContent = e.message || 'No pude leer el archivo.'; lista = []; $('#imp-ok', m.el).disabled = true; }
+  };
+  const z = $('#imp-z', m.el);
+  ['dragenter', 'dragover'].forEach(ev => z.addEventListener(ev, e => { e.preventDefault(); z.classList.add('encima'); }));
+  ['dragleave', 'drop'].forEach(ev => z.addEventListener(ev, e => { e.preventDefault(); z.classList.remove('encima'); }));
+  z.addEventListener('drop', e => cargar(e.dataTransfer.files[0]));
+  $('#imp-f', m.el).addEventListener('change', e => cargar(e.target.files[0]));
+  $('#imp', m.el).addEventListener('input', e => mostrar(insumosDeFilas(filasDeTexto(e.target.value)), 'lo pegado'));
   $('#imp-ok', m.el).addEventListener('click', () => {
-    const l = leer(); if (!l.length) { toast('Pega primero el inventario.', 'error'); return; }
-    const r = accion('insumos_importar', { lista: l, reemplazar: $('#imp-r', m.el).checked });
+    if (!lista.length) { toast('Primero carga el inventario.', 'error'); return; }
+    const r = accion('insumos_importar', { lista, reemplazar: $('#imp-r', m.el).checked });
     if (r) { indiceIns = null; m.cerrar(); toast(r.cantidad + ' insumos cargados' + (r.inactivos ? ', ' + r.inactivos + ' quedaron inactivos' : '') + '.', 'ok'); }
   });
+  if (archivo) cargar(archivo);
 }
 function importarActividades() {
   const m = modal('<h2 style="margin-top:0">Pegar actividades</h2><p class="muted chico">Copia de Excel o del exporte de SAO dos columnas: código y nombre. Una actividad por renglón. Si el código ya existe, se actualiza el nombre.</p>'
@@ -1900,6 +2004,12 @@ document.addEventListener('submit', async e => {
   const b = e.target.querySelector('button[type=submit]'); if (b.disabled) return; b.disabled = true; b.textContent = 'Entrando…';
   try { await entrar($('#e-cod').value, $('#e-cla').value); }
   catch (x) { toast(x.message === 'Failed to fetch' ? 'No hay conexión con el servidor.' : x.message, 'error'); b.disabled = false; b.textContent = 'Entrar'; }
+});
+// Arrastrar el Excel del inventario a la pantalla de Admin → Insumos lo carga directo
+document.addEventListener('dragover', e => { if (ses && tab === 'admin' && ui.adm === 'insumos' && P('admin')) e.preventDefault(); });
+document.addEventListener('drop', e => {
+  if (!(ses && tab === 'admin' && ui.adm === 'insumos' && P('admin')) || e.target.closest('.fondo')) return;
+  e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) importarInsumos(f);
 });
 window.addEventListener('online', () => sincronizar());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizar(); });

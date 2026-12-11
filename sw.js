@@ -1,5 +1,5 @@
 // Guarda la app en el celular para que abra sin señal. Cambia VERSION cuando publiques cambios.
-const VERSION = 'salidas-0.3.0';
+const VERSION = 'salidas-0.3.1';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

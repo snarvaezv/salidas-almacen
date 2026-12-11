@@ -74,6 +74,13 @@ Subir `index.html`, `manifest.webmanifest`, `sw.js` y los íconos a un repositor
 - "Tiempo real" quiere decir que el celular del almacén pregunta cada 15 segundos mientras la app está abierta. Apps Script no puede mandar notificaciones con la app cerrada; para eso haría falta otro servicio.
 - Ese ritmo de consultas usa más cuota de Apps Script. Si la hoja se pone lenta, se sube el intervalo en `app` (buscar "cada 15 segundos").
 
+## Notas de la 0.3.1
+
+- **Corregido:** en los buscadores que se actualizan mientras se escribe (por ejemplo Admin → Insumos), la caja perdía el foco después de la primera letra.
+- **Cargar el inventario arrastrando el Excel:** en Admin → Insumos se puede arrastrar el archivo "Estado del inventario" de SAO (.xlsx) a la pantalla, o escogerlo. La app lo lee sola (sin librerías externas). Pegar las filas sigue funcionando.
+- **Buscador más tolerante:** si ningún insumo tiene todas las palabras, muestra los que tienen alguna ("alambre negro" → "Alambre rec cal 18"); reconoce palabras pegadas ("tapabocas" → "Tapa bocas") y más sinónimos de obra.
+- **Vista de computador:** desde 900 px de ancho el menú pasa a la izquierda, las salidas se ven en dos columnas (tres en pantallas grandes) y las ventanas se abren centradas.
+
 ## Notas de la 0.3.0
 
 - **Insumos de SAO:** costos (o el administrador) pega el "Estado del inventario" de SAO en Admin → Insumos. Se puede volver a pegar cada vez que lleguen materiales nuevos; lo que ya no aparece queda inactivo.

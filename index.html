@@ -8,50 +8,43 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salidas">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#221543">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
 /* VOZ: herramienta de obra, clara y sin adornos, para gente con prisa y guantes.
    IDEA: el talonario de salidas, pero en el celular, como una extensión de SAO: cada salida es un desprendible con su número.
-   IMAGEN: el desprendible con encabezado morado, borde punteado verde lima y la tabla de cantidad, unidad y material.
-   COLOR Y LETRA: los de la web de SAO (verde lima #86bc25, morado oscuro #221543, negro y blanco); estados en colores fijos; letra del sistema, grande.
+   IMAGEN: el desprendible del talonario FTTC014, con la tabla de cantidad, unidad y material.
+   COLOR Y LETRA: paleta de SAO sobre blanco: fondos blancos, verde lima #86bc25 para resaltar y morado #221543 solo en textos y líneas
+   (nunca de fondo). Siempre claro, sin modo oscuro: se lee mejor a pleno sol. Letra del sistema, grande.
    DISTRIBUCIÓN: una sola columna, pestañas abajo al alcance del pulgar. */
 :root{
   --marca:#221543;--lima:#86bc25;--lima2:#6f9e1a;--sobrelima:#14101f;--boton2:#3b2c73;
-  --acento:#3b2c73;--acentobg:#ebe7f6;--chipon:#221543;--chipontx:#ffffff;
+  --acento:#3d5e0c;--acentobg:#eef6dc;--chipon:#86bc25;--chipontx:#14101f;
   --bg:#f2f2f5;--card:#ffffff;--ink:#17131f;--muted:#5a5568;--line:#d9d6e0;--suave:#f6f5f9;
   --ok:#1b7a43;--okbg:#dcf3e5;--warn:#8a5a00;--warnbg:#fff0c7;--bad:#b42318;--badbg:#fde2df;
   --info:#164f86;--infobg:#dbeafb;--gris:#4b5563;--grisbg:#e5e7eb;--sao:#221543;--saobg:#e4e0f1;
-  color-scheme:light;
+  color-scheme:light only;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
-  --bg:#110f19;--card:#1b1827;--ink:#ece9f4;--muted:#a7a1b8;--line:#322d45;--suave:#221e31;
-  --acento:#c6b8f6;--acentobg:#2a2442;--chipon:#86bc25;--chipontx:#14101f;
-  --okbg:#123826;--ok:#6fdc9c;--warnbg:#3b2f0c;--warn:#ffd36b;--badbg:#401614;--bad:#ff8f84;
-  --infobg:#132f4c;--info:#8cc2ff;--grisbg:#2a2733;--gris:#c2c0cb;--saobg:#2c2449;--sao:#cdbfff;color-scheme:dark}}
-:root[data-theme=dark]{
-  --bg:#110f19;--card:#1b1827;--ink:#ece9f4;--muted:#a7a1b8;--line:#322d45;--suave:#221e31;
-  --acento:#c6b8f6;--acentobg:#2a2442;--chipon:#86bc25;--chipontx:#14101f;
-  --okbg:#123826;--ok:#6fdc9c;--warnbg:#3b2f0c;--warn:#ffd36b;--badbg:#401614;--bad:#ff8f84;
-  --infobg:#132f4c;--info:#8cc2ff;--grisbg:#2a2733;--gris:#c2c0cb;--saobg:#2c2449;--sao:#cdbfff;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
+/* El doble toque no hace zoom (ej. al tocar varias veces un botón). El zoom con dos dedos sigue funcionando. */
+html,body,button,a,label,input,select,textarea,.chip,.tab,.btn,.op,.sal{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;
   padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 body.sin-nav{padding-bottom:env(safe-area-inset-bottom)}
 body.con-modal{overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
-#cab{position:sticky;top:0;z-index:20;background:var(--marca);color:#fff;border-bottom:4px solid var(--lima);padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
+#cab{position:sticky;top:0;z-index:20;background:#fff;color:var(--ink);border-bottom:4px solid var(--lima);box-shadow:0 1px 0 var(--line);padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
 .cab-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
 .cab-t{flex:1}
 .cab-t b{display:block;font-size:21px;line-height:1.15}
 .cab-t span{font-size:15px;opacity:.85}
-.pill{border:0;border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px;font-weight:600;background:rgba(255,255,255,.14);color:#fff;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
-.pill i{width:10px;height:10px;border-radius:50%;background:#5fe39a;display:inline-block}
-.pill.esp i{background:#ffc44d}.pill.mal i{background:#ff7a6b}
-.icono{border:0;background:rgba(255,255,255,.14);color:#fff;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer}
+.pill{border:0;border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px;font-weight:600;background:var(--suave);color:var(--ink);border:2px solid var(--line);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.pill i{width:10px;height:10px;border-radius:50%;background:#1b7a43;display:inline-block}
+.pill.esp i{background:#e8a200}.pill.mal i{background:#b42318}
+.icono{border:2px solid var(--line);background:var(--suave);color:var(--ink);width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer}
 main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-left)) 24px max(14px,env(safe-area-inset-right))}
 h1{font-size:28px;line-height:1.1;margin:6px 0 14px}
 h2{font-size:21px;margin:22px 0 10px}
@@ -61,13 +54,22 @@ p{margin:0 0 12px}
 .tarjeta{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
 .paso{font-size:15px;font-weight:700;color:var(--muted);margin:0 0 8px}
 label{display:block;font-weight:600;margin:0 0 6px}
-input[type=text],input[type=password],input[type=search],input[type=date],input:not([type]),select,textarea{
+input[type=text],input[type=password],input[type=search],input[type=date],input[type=number],input[type=tel],input[type=email],input[type=url],input:not([type]),select,textarea{
   width:100%;min-height:56px;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:10px 14px;font-size:20px}
 textarea{min-height:90px;resize:vertical}
+/* Botón "x" para borrar rápido una caja de texto */
+.cx{position:relative;display:block;width:100%}
+.cx.lleno>input,.cx.lleno>textarea{padding-right:54px}
+.x-borrar{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:46px;height:46px;border:0;border-radius:50%;background:none;cursor:pointer;display:none;place-items:center;padding:0;touch-action:manipulation}
+.x-borrar span{width:28px;height:28px;border-radius:50%;background:#9aa3ad;color:#fff;font-size:22px;line-height:28px;font-weight:700;display:block;text-align:center}
+.x-borrar:active span{background:var(--ink)}
+.cx.lleno .x-borrar{display:grid}
+.cx-area .x-borrar{top:5px;transform:none}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--lima2);outline-offset:1px}
 .btn{border:0;border-radius:14px;min-height:56px;padding:12px 18px;font-size:19px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center}
 .btn.pri{background:var(--lima);color:var(--sobrelima)}.btn.pri:active{background:var(--lima2)}
-.btn.azul{background:var(--boton2);color:#fff}
+.btn.azul{background:#fff;color:var(--marca);border:2px solid var(--marca)}
 .btn.sec{background:var(--suave);color:var(--ink);border:2px solid var(--line)}
 .btn.ok{background:var(--ok);color:#fff}
 .btn.peligro{background:var(--bad);color:#fff}
@@ -135,15 +137,15 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .nav-in{max-width:760px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
 .tab{border:0;background:none;border-radius:12px;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;position:relative;padding:4px 2px}
 .tab svg{width:26px;height:26px}
-.tab.on{color:var(--acento);background:var(--acentobg)}
+.tab.on{color:var(--ink);background:var(--acentobg);box-shadow:inset 0 3px 0 var(--lima)}
 .tab .n{position:absolute;top:4px;right:calc(50% - 26px);background:var(--lima);color:var(--sobrelima);font-weight:800;border-radius:999px;font-size:12px;min-width:20px;height:20px;padding:0 5px;display:grid;place-items:center}
 .fondo{position:fixed;inset:0;z-index:50;background:rgba(5,12,20,.55);display:flex;align-items:flex-end;justify-content:center}
 .hoja{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));position:relative}
 .cerrar{position:sticky;top:0;float:right;border:0;background:var(--grisbg);color:var(--ink);width:44px;height:44px;border-radius:50%;font-size:26px;cursor:pointer;z-index:2}
 .conf{font-size:20px;font-weight:600;margin:6px 50px 18px 0}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:60;display:grid;gap:8px;width:min(92vw,520px)}
-.t{background:#221543;color:#fff;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25)}
-.t.error{background:#b42318}.t.ok{background:#1b7a43}.t.nuevo{background:var(--lima);color:var(--sobrelima);font-size:18px;font-weight:800;border:3px solid #221543}
+.t{background:#fff;color:var(--ink);border:2px solid var(--lima);border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.t.error{background:var(--badbg);color:var(--bad);border-color:var(--bad)}.t.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}.t.nuevo{background:var(--lima);color:var(--sobrelima);font-size:18px;font-weight:800;border:3px solid var(--ink)}
 /* Talonario: cada salida es un desprendible */
 /* Formato impreso FTTC014 (igual al talonario físico): papel blanco, líneas negras, número en rojo.
    Se ve igual en modo oscuro a propósito, para que se reconozca como el talonario. */
@@ -180,7 +182,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .fmt-pie small{display:block;font-size:11.5px;color:#444}
 @media (max-width:380px){.fmt-cab{grid-template-columns:24% 1fr 33%}.fmt table{font-size:13px}}
 .talon{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:14px;overflow:hidden}
-.talon-cab{background:var(--marca);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:3px dashed var(--lima)}
+.talon-cab{background:#fff;color:var(--ink);padding:12px 16px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:3px dashed var(--lima)}
 .talon-cab b{font-size:17px;letter-spacing:1.5px}
 .talon-cab small{font-size:15px;opacity:.9}
 .talon-s{padding:14px 16px;border-bottom:1px solid var(--line)}
@@ -525,7 +527,41 @@ function procesar(db, req, h) {
 // ===================== APP (pantallas) =====================
 // Salidas de Almacén · versión 0.2 (prototipo, roles por pantalla, colores de SAO)
 {
-const VERSION = '0.2.1';
+const VERSION = '0.2.2';
+// ---------- Botón "x" para borrar rápido cualquier caja de texto ----------
+const TIPOS_X = ['', 'text', 'search', 'tel', 'email', 'url', 'number', 'password'];
+function ponerX(raiz) {
+  if (!raiz || !raiz.querySelectorAll) return;
+  const cajas = raiz.matches && raiz.matches('input,textarea') ? [raiz] : raiz.querySelectorAll('input,textarea');
+  cajas.forEach(el => {
+    if (el.dataset.x || el.readOnly || el.disabled || el.dataset.sinx !== undefined) return;
+    if (el.tagName === 'INPUT' && !TIPOS_X.includes((el.getAttribute('type') || '').toLowerCase())) return;
+    el.dataset.x = '1';
+    const w = document.createElement('span');
+    w.className = 'cx' + (el.tagName === 'TEXTAREA' ? ' cx-area' : '');
+    el.parentNode.insertBefore(w, el); w.appendChild(el);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'x-borrar'; b.tabIndex = -1; b.setAttribute('aria-label', 'Borrar el texto');
+    b.innerHTML = '<span>×</span>';
+    w.appendChild(b);
+    marcarX(el);
+  });
+}
+function marcarX(el) { const w = el.parentNode; if (w && w.classList && w.classList.contains('cx')) w.classList.toggle('lleno', el.value !== ''); }
+['input', 'change', 'focusin'].forEach(ev => document.addEventListener(ev, e => { if (e.target.dataset && e.target.dataset.x) marcarX(e.target); }, true));
+// pointerdown evita que el teclado se cierre al tocar la x
+document.addEventListener('pointerdown', e => { if (e.target.closest('.x-borrar')) e.preventDefault(); }, true);
+document.addEventListener('click', e => {
+  const b = e.target.closest('.x-borrar'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const el = b.parentNode.querySelector('input,textarea'); if (!el) return;
+  el.value = '';
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  marcarX(el); el.focus();
+}, true);
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && !n.classList.contains('cx')) ponerX(n); }))).observe(document.body, { childList: true, subtree: true });
+
 // Encabezado del formato impreso (talonario FTTC014). Cámbielo aquí para otra obra.
 const FORMATO = {
   titulo: 'PROMOTORA TIERRA GRATA AMBARTE',

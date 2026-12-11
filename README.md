@@ -1,6 +1,6 @@
 # Salidas de Almacén · prototipo 0.2
 
-App para reemplazar el talonario físico de salidas del almacén de obra, pensada como una extensión de SAO (usa la paleta de la web de SAO: verde lima `#86bc25`, morado oscuro `#221543`, negro y blanco; no es un producto oficial de SAO).
+App para reemplazar el talonario físico de salidas del almacén de obra, pensada como una extensión de SAO (usa la paleta de la web de SAO sobre fondo blanco: verde lima `#86bc25` para resaltar y morado `#221543` solo en textos y líneas; no es un producto oficial de SAO).
 Un solo `index.html` que funciona en el iPhone, guarda primero en el celular y sincroniza con un Google Sheet a través de un Apps Script.
 
 ## Cómo funciona
@@ -73,6 +73,12 @@ Subir `index.html`, `manifest.webmanifest`, `sw.js` y los íconos a un repositor
 - La hoja no cambia de columnas: si ya montaste la 0.1, solo pega el nuevo `Code.gs` y publica una nueva versión de la implementación.
 - "Tiempo real" quiere decir que el celular del almacén pregunta cada 15 segundos mientras la app está abierta. Apps Script no puede mandar notificaciones con la app cerrada; para eso haría falta otro servicio.
 - Ese ritmo de consultas usa más cuota de Apps Script. Si la hoja se pone lenta, se sube el intervalo en `app` (buscar "cada 15 segundos").
+
+## Notas de la 0.2.2
+
+- Todo sobre fondo blanco con la paleta de SAO: el morado ya no se usa de fondo y la app no cambia a modo oscuro (se lee mejor al sol).
+- El doble toque ya no hace zoom; el zoom con dos dedos sigue funcionando.
+- Las cajas de texto tienen una "x" para borrar rápido. Para quitársela a una caja, agréguele el atributo `data-sinx`.
 
 ## Notas de la 0.2.1
 

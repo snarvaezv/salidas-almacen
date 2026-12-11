@@ -655,14 +655,14 @@ function procesar(db, req, h) {
 // ===================== APP (pantallas) =====================
 // Salidas de Almacén · versión 0.2 (prototipo, roles por pantalla, colores de SAO)
 {
-const VERSION = '0.3.1';
+const VERSION = '0.3.2';
 // ---------- Botón "x" para borrar rápido cualquier caja de texto ----------
 const TIPOS_X = ['', 'text', 'search', 'tel', 'email', 'url', 'number', 'password'];
 function ponerX(raiz) {
   if (!raiz || !raiz.querySelectorAll) return;
   const cajas = raiz.matches && raiz.matches('input,textarea') ? [raiz] : raiz.querySelectorAll('input,textarea');
   cajas.forEach(el => {
-    if (el.dataset.x || el.readOnly || el.disabled || el.dataset.sinx !== undefined) return;
+    if (el.dataset.x || el.readOnly || el.disabled || el.dataset.sinx !== undefined || !el.parentNode || !el.isConnected) return;
     if (el.tagName === 'INPUT' && !TIPOS_X.includes((el.getAttribute('type') || '').toLowerCase())) return;
     el.dataset.x = '1';
     // Mover una caja en la página le quita el foco: si la persona está escribiendo, se le devuelve con el cursor donde iba.
@@ -1236,12 +1236,19 @@ function htmlBuscarAct(centro, q, sel) {
   const r = acts.filter(a => { const t = norm((simple ? '' : a.codigo + ' ') + a.nombre); return pal.every(p => t.includes(p)); }).sort((a, b) => (b.uso || 0) - (a.uso || 0)).slice(0, 25);
   return r.length ? '<div class="opciones">' + r.map(op).join('') + '</div>' : '<p class="muted">No encontré "' + esc(q) + '". Prueba con otra palabra' + (simple ? ' o escríbelo tú.' : '.') + '</p>';
 }
+// El centro que más usa esta persona; si no ha hecho salidas, el de código menor (070987 Torre 1 + Torre 2)
+function centroPorDefecto(centros) {
+  const u = {}; vista.salidas.forEach(s => { if (s.creador_id === ses.persona.id && s.centro) u[s.centro] = (u[s.centro] || 0) + 1; });
+  const act = centros.map(c => c.codigo), mio = Object.keys(u).filter(c => act.includes(c)).sort((a, b) => u[b] - u[a])[0];
+  return mio || act.slice().sort()[0] || '';
+}
 function htmlNueva() {
   if (ui.hecha) return htmlHecha(ui.hecha);
   if (!borrador) borrador = nuevoBorrador();
   const b = borrador, centros = vista.centros.filter(c => c.activo), simple = P('simple');
   if (!centros.length && !simple) return '<h1>Nueva salida</h1><div class="aviso mal">Todavía no hay centros de costo. El administrador los crea en Admin.</div>';
   if (centros.length === 1 && !b.centro) b.centro = centros[0].codigo;
+  if (!b.centroIni) { b.centroIni = true; if (!b.centro && centros.length) b.centro = centroPorDefecto(centros); }
   const verCentro = centros.length > 1;
   let h = '<h1>Nueva salida</h1><div class="talon"><div class="talon-cab"><b>SALIDA DE ALMACÉN</b><small>' + esc(ses.persona.nombre) + ' · ' + esc(cuando(fechaLocal())) + '</small></div>';
   if (verCentro) h += '<section class="talon-s"><p class="paso">' + (simple ? '¿En qué frente? <span class="op-t">(si no sabes, déjalo)</span>' : 'Centro de costo') + '</p><div class="chips">'
@@ -1569,7 +1576,7 @@ function htmlAdmin() {
   } else {
     const p = norm(ui.admQ).split(/\s+/).filter(Boolean);
     const l = vista.actividades.filter(a => { const t = norm(a.codigo + ' ' + a.nombre); return p.every(x => t.includes(x)); }).sort((a, b) => String(a.codigo).localeCompare(String(b.codigo), 'es', { numeric: true }));
-    h += '<div class="fila2" style="margin-bottom:12px"><button class="btn pri" data-act-ed="">+ Agregar</button><button class="btn sec" data-importar>Pegar lista de SAO</button></div>'
+    h += '<div class="fila2" style="margin-bottom:12px"><button class="btn pri" data-act-ed="">+ Agregar</button><button class="btn sec" data-importar>Cargar presupuesto de SAO</button></div>'
       + '<input type="search" id="adm-q" value="' + esc(ui.admQ) + '" placeholder="Buscar actividad" autocomplete="off" style="margin-bottom:12px"><div id="adm-l" class="opciones lista-adm">'
       + l.slice(0, 150).map(a => '<button class="op" data-act-ed="' + esc(a.codigo) + '"><span><b>' + esc(a.nombre) + '</b><small>' + esc(a.codigo) + (a.centro ? ' · solo ' + esc(nombreCentro(a.centro)) : '') + ' · usada ' + (a.uso || 0) + ((a.uso || 0) === 1 ? ' vez' : ' veces') + '</small></span>' + (a.activa ? '' : '<span class="estado e-an">Inactiva</span>') + '</button>').join('')
       + '</div>' + (l.length > 150 ? '<p class="muted chico">Se muestran 150 de ' + l.length + '. Busca para ver otras.</p>' : '');
@@ -1746,15 +1753,64 @@ function importarInsumos(archivo) {
   });
   if (archivo) cargar(archivo);
 }
-function importarActividades() {
-  const m = modal('<h2 style="margin-top:0">Pegar actividades</h2><p class="muted chico">Copia de Excel o del exporte de SAO dos columnas: código y nombre. Una actividad por renglón. Si el código ya existe, se actualiza el nombre.</p>'
-    + '<textarea id="imp" rows="8" placeholder="05.01&#9;Pañete de muros&#10;05.02&#9;Pañete de culatas"></textarea><p id="imp-v" class="muted chico" style="margin-top:8px"></p><button class="btn pri ancho" id="imp-ok">Cargar actividades</button>');
-  const leer = () => $('#imp', m.el).value.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
-    let p = l.split('\t'); if (p.length < 2) p = l.split(';'); if (p.length < 2) { const k = l.indexOf(' '); p = k > 0 ? [l.slice(0, k), l.slice(k + 1)] : [l]; }
-    return { codigo: (p[0] || '').trim(), nombre: p.slice(1).join(' ').trim(), activa: true };
+// Cargar actividades: arrastrando el presupuesto de SAO ("Consultas por niveles"), escogiéndolo o pegando código y nombre.
+// Del título del Excel se saca el código de obra, que es el centro de costo.
+function actividadesDeFilas(filas) {
+  filas = filas.filter(f => f.some(Boolean));
+  const tit = (filas[0] || []).join(' '), obra = (/(\d{6})/.exec(tit) || [])[1] || '';
+  const nombreObra = obra ? tit.split(obra).pop().trim() : '';
+  const cab = filas.findIndex(f => /^[íi]tem$/i.test(norm(f[1] || '')) || /^item$/i.test(norm(f[1] || '')));
+  const cod = c => /^\d+$/.test(c) && c.length < 7 ? c.padStart(7, '0') : c;
+  let lista;
+  if (cab >= 0) {   // formato SAO: Ítem | Descripción | Und | Cantidad… (las filas sin unidad son capítulos)
+    lista = filas.slice(cab + 1).filter(f => f[1] && f[2] && f[3]).map(f => ({ codigo: cod(f[1]), nombre: f[2], activa: true }));
+  } else {          // lista simple: código y nombre (y opcional el centro)
+    lista = filas.filter(f => f[0] && f[1] && !/^c[oó]digo$/i.test(f[0])).map(f => ({ codigo: cod(f[0]), nombre: f[1], centro: f[2] || '', activa: true }));
+  }
+  return { obra, nombreObra, lista };
+}
+function importarActividades(archivo) {
+  const opCentros = () => '<option value="">Sin centro (sirven para todos)</option>' + vista.centros.map(c => '<option value="' + esc(c.codigo) + '">' + esc(c.codigo + ' · ' + c.nombre) + (c.activo ? '' : ' (inactivo)') + '</option>').join('');
+  const m = modal('<h2 style="margin-top:0">Cargar actividades</h2><p class="muted chico">Exporta de SAO el presupuesto ("Consultas por niveles") de la obra y arrástralo aquí. Cada obra de SAO es un centro de costo: la app lo reconoce por el código del título.</p>'
+    + '<label class="soltar" id="imp-z" for="imp-f"><b>Arrastra aquí el presupuesto de SAO</b><span>o toca para escogerlo (.xlsx o .csv)</span></label><input type="file" id="imp-f" accept=".xlsx,.csv,.txt" hidden>'
+    + '<details style="margin:12px 0"><summary class="chico">O pega código y nombre (una por renglón)</summary><textarea id="imp" rows="6" style="margin-top:8px" placeholder="0042014&#9;Muro en bloque #5"></textarea></details>'
+    + '<label for="imp-c">Centro de costo de estas actividades</label><select id="imp-c">' + opCentros() + '</select>'
+    + '<p id="imp-v" class="muted chico" style="margin-top:8px"></p><div id="imp-n"></div>'
+    + '<button class="btn pri ancho" id="imp-ok" disabled>Cargar actividades</button>');
+  let res = { obra: '', lista: [] };
+  const mostrar = (r, origen) => {
+    res = r; $('#imp-ok', m.el).disabled = !r.lista.length;
+    const sel = $('#imp-c', m.el), existe = r.obra && vista.centros.some(c => c.codigo === r.obra);
+    if (existe) sel.value = r.obra;
+    $('#imp-n', m.el).innerHTML = r.obra && !existe
+      ? '<div class="aviso info">La obra <b>' + esc(r.obra) + '</b> (' + esc(r.nombreObra) + ') todavía no es un centro de costo. Se crea <b>inactivo</b>: nadie podrá hacer salidas a ese centro hasta que lo actives en Admin → Centros de costo.</div>'
+        + '<label for="imp-cn">Nombre del centro nuevo</label><input id="imp-cn" value="' + esc(r.nombreObra) + '" style="margin-bottom:12px">' : '';
+    $('#imp-v', m.el).innerHTML = r.lista.length ? '<b>' + r.lista.length + ' actividades</b> en ' + esc(origen) + (r.obra ? ' · obra ' + esc(r.obra) : '') + '. Primera: ' + esc(r.lista[0].codigo + ' · ' + r.lista[0].nombre) : 'No reconozco actividades. Revisa que sea el presupuesto de SAO o una lista de código y nombre.';
+  };
+  const cargar = async f => {
+    if (!f) return;
+    $('#imp-v', m.el).textContent = 'Leyendo ' + f.name + '…';
+    try { mostrar(actividadesDeFilas(/\.xlsx$/i.test(f.name) ? await leerXlsx(await f.arrayBuffer()) : filasDeTexto(await f.text())), f.name); }
+    catch (e) { $('#imp-v', m.el).textContent = e.message || 'No pude leer el archivo.'; res = { obra: '', lista: [] }; $('#imp-ok', m.el).disabled = true; }
+  };
+  const z = $('#imp-z', m.el);
+  ['dragenter', 'dragover'].forEach(ev => z.addEventListener(ev, e => { e.preventDefault(); z.classList.add('encima'); }));
+  ['dragleave', 'drop'].forEach(ev => z.addEventListener(ev, e => { e.preventDefault(); z.classList.remove('encima'); }));
+  z.addEventListener('drop', e => cargar(e.dataTransfer.files[0]));
+  $('#imp-f', m.el).addEventListener('change', e => cargar(e.target.files[0]));
+  $('#imp', m.el).addEventListener('input', e => mostrar(actividadesDeFilas(filasDeTexto(e.target.value)), 'lo pegado'));
+  $('#imp-ok', m.el).addEventListener('click', () => {
+    if (!res.lista.length) { toast('Primero carga el presupuesto.', 'error'); return; }
+    let centro = $('#imp-c', m.el).value;
+    if (res.obra && !vista.centros.some(c => c.codigo === res.obra)) {
+      const nom = ($('#imp-cn', m.el) || {}).value || res.nombreObra || res.obra;
+      if (!accion('centro_guardar', { centro: { codigo: res.obra, nombre: nom, activo: false } })) return;
+      centro = res.obra;
+    }
+    const r = accion('actividades_importar', { lista: res.lista.map(a => Object.assign({}, a, { centro: a.centro || centro })) });
+    if (r) { m.cerrar(); toast(r.cantidad + ' actividades cargadas' + (centro ? ' en el centro ' + centro : '') + '.', 'ok'); }
   });
-  $('#imp', m.el).addEventListener('input', () => { const l = leer(); $('#imp-v', m.el).textContent = l.length ? l.length + ' actividades. Primera: ' + l[0].codigo + ' · ' + l[0].nombre : ''; });
-  $('#imp-ok', m.el).addEventListener('click', () => { const l = leer(); if (!l.length) { toast('Pega primero la lista.', 'error'); return; } const r = accion('actividades_importar', { lista: l }); if (r) { m.cerrar(); toast(r.cantidad + ' actividades cargadas.', 'ok'); } });
+  if (archivo) cargar(archivo);
 }
 
 // ---------- Detalle de una salida ----------
@@ -2006,10 +2062,12 @@ document.addEventListener('submit', async e => {
   catch (x) { toast(x.message === 'Failed to fetch' ? 'No hay conexión con el servidor.' : x.message, 'error'); b.disabled = false; b.textContent = 'Entrar'; }
 });
 // Arrastrar el Excel del inventario a la pantalla de Admin → Insumos lo carga directo
-document.addEventListener('dragover', e => { if (ses && tab === 'admin' && ui.adm === 'insumos' && P('admin')) e.preventDefault(); });
+const soltarAdmin = () => ses && tab === 'admin' && (ui.adm === 'insumos' || ui.adm === 'actividades') && P('admin');
+document.addEventListener('dragover', e => { if (soltarAdmin()) e.preventDefault(); });
 document.addEventListener('drop', e => {
-  if (!(ses && tab === 'admin' && ui.adm === 'insumos' && P('admin')) || e.target.closest('.fondo')) return;
-  e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) importarInsumos(f);
+  if (!soltarAdmin() || e.target.closest('.fondo')) return;
+  e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0];
+  if (f) (ui.adm === 'insumos' ? importarInsumos : importarActividades)(f);
 });
 window.addEventListener('online', () => sincronizar());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizar(); });

@@ -74,6 +74,13 @@ Subir `index.html`, `manifest.webmanifest`, `sw.js` y los íconos a un repositor
 - "Tiempo real" quiere decir que el celular del almacén pregunta cada 15 segundos mientras la app está abierta. Apps Script no puede mandar notificaciones con la app cerrada; para eso haría falta otro servicio.
 - Ese ritmo de consultas usa más cuota de Apps Script. Si la hoja se pone lenta, se sube el intervalo en `app` (buscar "cada 15 segundos").
 
+## Notas de la 0.3.2
+
+- **Centros de costo = obras de SAO.** En Ambarte: 070987 Torre 1 + Torre 2 y 070988 Gastos generales.
+- **Cargar actividades desde el presupuesto de SAO:** en Admin → Actividades se arrastra (o se escoge) el Excel "Consultas por niveles" de la obra. La app saca el código de obra del título y asigna cada actividad a ese centro. Los capítulos (filas sin unidad) no se cargan.
+- **Centros nuevos (Urbanismo, Torre 3…):** si el presupuesto es de una obra que todavía no es centro de costo, la app la crea **inactiva**. Nadie puede hacer salidas a ese centro hasta que el administrador o costos lo active en Admin → Centros de costo.
+- **Centro ya escogido:** la salida nueva trae marcado el centro que más usa la persona (o, si es nueva, el de código menor: 070987). Se puede cambiar.
+
 ## Notas de la 0.3.1
 
 - **Corregido:** en los buscadores que se actualizan mientras se escribe (por ejemplo Admin → Insumos), la caja perdía el foco después de la primera letra.

@@ -38,11 +38,17 @@ body.con-modal{overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 #cab{position:sticky;top:0;z-index:20;background:#fff;color:var(--ink);border-bottom:4px solid var(--lima);box-shadow:0 1px 0 var(--line);padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
 .cab-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
-.cab-t{flex:1}
+.cab-t{flex:1;min-width:0}
 .cab-t b{display:block;font-size:21px;line-height:1.15}
-.cab-t span{font-size:15px;opacity:.85}
+/* Una sola línea: si el encabezado cambia de alto, la pantalla salta */
+.cab-t span{display:block;font-size:15px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill{border:0;border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px;font-weight:600;background:var(--suave);color:var(--ink);border:2px solid var(--line);display:inline-flex;align-items:center;gap:8px;cursor:pointer}
-.pill i{width:10px;height:10px;border-radius:50%;background:#1b7a43;display:inline-block}
+.pill{min-width:118px;justify-content:center;white-space:nowrap}
+.pill i{width:12px;height:12px;border-radius:50%;background:#1b7a43;display:inline-block;flex:none}
+/* Ícono de carga mientras sincroniza (el texto no cambia, así el botón no cambia de tamaño) */
+.pill i.gira{background:none;border:2.5px solid var(--line);border-top-color:var(--lima2);animation:giro .8s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pill i.gira{animation:none;border-top-color:var(--lima)}}
 .pill.esp i{background:#e8a200}.pill.mal i{background:#b42318}
 .icono{border:2px solid var(--line);background:var(--suave);color:var(--ink);width:44px;height:44px;border-radius:12px;display:grid;place-items:center;cursor:pointer}
 main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-left)) 24px max(14px,env(safe-area-inset-right))}
@@ -89,6 +95,21 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .elegida div{flex:1}
 .item{border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--suave)}
 .item-f{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:8px;align-items:end}
+.item-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.item-cab b{font-size:16px;color:var(--muted)}
+.item-cab .quitar{width:44px;height:44px;font-size:22px}
+.cantund{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;align-items:end}
+.und-fija{min-height:56px;border:2px dashed var(--line);border-radius:12px;display:flex;align-items:center;padding:0 14px;font-size:20px;font-weight:700;background:var(--card)}
+.res-mat{margin-top:8px}
+.res-mat .op small i{font-style:normal;color:var(--acento);font-weight:600}
+.libre-av{font-size:14px;color:var(--muted);margin:8px 0 0}
+.fechas{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+.fechas input[type=date]{font-size:18px}
+@media (min-width:560px){.fechas{grid-template-columns:1fr 1fr}}
+.enl{border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--card)}
+.enl.falta-b{border-color:#e8a200;background:var(--warnbg)}
+.enl p{margin:0 0 8px}
+.cod-i{display:block;font-size:13px;color:var(--muted)}
 .quitar{border:0;background:var(--badbg);color:var(--bad);width:56px;height:56px;border-radius:12px;font-size:26px;cursor:pointer}
 .sal{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--gris);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer}
 .sal span{display:block}
@@ -241,12 +262,16 @@ var TABLAS = {
   personas:    ['id', 'codigo', 'nombre', 'rol', 'clave_hash', 'admin', 'visto_bueno', 'activo', 'act', 'act_por'],
   salidas:     ['id', 'numero', 'fecha', 'creador_id', 'creador', 'centro', 'actividad_cod', 'actividad', 'recibe', 'nota',
                 'estado', 'autorizo', 'f_autorizo', 'motivo', 'entrego', 'f_entrego', 'obs_entrega', 'imputo', 'f_imputo', 'sao', 'act', 'act_por'],
-  items:       ['id', 'salida_id', 'numero', 'material', 'unidad', 'cant', 'cant_ent', 'obs'],
+  items:       ['id', 'salida_id', 'numero', 'material', 'unidad', 'cant', 'cant_ent', 'obs', 'insumo', 'texto', 'enlazo'],
   comentarios: ['id', 'salida_id', 'numero', 'fecha', 'persona', 'texto'],
   actividades: ['codigo', 'nombre', 'centro', 'activa'],
-  centros:     ['codigo', 'nombre', 'activo']
+  centros:     ['codigo', 'nombre', 'activo'],
+  insumos:     ['codigo', 'nombre', 'unidad', 'saldo', 'activo', 'act'],
+  alias:       ['id', 'tipo', 'texto', 'codigo', 'veces', 'act']
 };
-var LLAVES = { personas: 'id', salidas: 'id', items: 'id', comentarios: 'id', actividades: 'codigo', centros: 'codigo' };
+var LLAVES = { personas: 'id', salidas: 'id', items: 'id', comentarios: 'id', actividades: 'codigo', centros: 'codigo', insumos: 'codigo', alias: 'id' };
+// Unidades para el material que no está en la lista de insumos (el maestro la escoge, no la escribe).
+var UNIDADES = ['und', 'bulto', 'kg', 'm', 'm²', 'm³', 'galón', 'litro', 'rollo', 'caja', 'paquete', 'varilla', 'lámina', 'par', 'global'];
 
 function permisos(p) {
   var l = (PERMISOS[p.rol] || []).slice();
@@ -276,6 +301,20 @@ function buscar(lista, campo, valor) {
   for (var i = 0; i < lista.length; i++) if (lista[i][campo] === valor) return lista[i];
   return null;
 }
+// Texto comparable: sin tildes, en minúscula, sin signos. "Pegante  Gris!" → "pegante gris"
+function claveTexto(t) {
+  return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+// Guarda que un texto escrito en obra ("pegante gris") corresponde a un código de SAO.
+// La próxima vez la app lo sugiere de primero.
+function aprender(db, suc, tipo, texto, codigo, h) {
+  var k = claveTexto(texto);
+  if (!k || !codigo) return;
+  var id = tipo + '|' + k.slice(0, 100), a = buscar(db.alias, 'id', id);
+  if (!a) { a = { id: id, tipo: tipo, texto: txt(texto, 120), codigo: codigo, veces: 0 }; db.alias.push(a); }
+  if (a.codigo !== codigo) { a.codigo = codigo; a.veces = 0; }
+  a.veces = (Number(a.veces) || 0) + 1; a.act = h.ahora; suc.alias[id] = a;
+}
 function publica(p) {
   return { id: p.id, codigo: p.codigo, nombre: p.nombre, rol: p.rol, admin: !!p.admin, visto_bueno: !!p.visto_bueno, activo: !!p.activo };
 }
@@ -303,16 +342,22 @@ function aplicarAccion(db, a, p, h, suc, reg) {
       var c = txt(n.centro, 40) ? buscar(db.centros, 'codigo', txt(n.centro, 40)) : null;
       if (txt(n.centro, 40) && (!c || !c.activo)) return err('Ese centro de costo no existe o está inactivo.');
       if (!c && !puede(p, 'simple')) return err('Escoge el centro de costo.');
-      if (!txt(n.actividad)) return err('Escoge la actividad.');
+      // El maestro y el SISO pueden otorgar sin actividad: la define el residente antes de imputar en SAO.
+      if (!txt(n.actividad) && !puede(p, 'simple')) return err('Escoge la actividad.');
       if (!txt(n.recibe)) return err('Escribe quién recoge el material.');
-      var its = (d.items || []).filter(function (x) { return txt(x.material) || txt(x.cant); });
+      var its = (d.items || []).filter(function (x) { return txt(x.material) || txt(x.cant) || txt(x.insumo); });
       if (!its.length) return err('Agrega al menos un material.');
       if (its.length > 40) return err('Máximo 40 materiales por salida.');
+      var insDe = [];
       for (i = 0; i < its.length; i++) {
-        if (!txt(its[i].material)) return err('Falta el nombre del material ' + (i + 1) + '.');
+        var ci = txt(its[i].insumo, 40), ins = ci ? buscar(db.insumos, 'codigo', ci) : null;
+        if (ci && !ins) return err('El material ' + (i + 1) + ' ya no está en la lista de insumos. Búscalo otra vez.');
+        insDe.push(ins);
+        var nom = ins ? ins.nombre : txt(its[i].material, 60);
+        if (!nom) return err('Falta el nombre del material ' + (i + 1) + '.');
         var q = aNumero(its[i].cant);
-        if (!(q > 0)) return err('Revisa la cantidad de "' + txt(its[i].material, 60) + '".');
-        if (!txt(its[i].unidad)) return err('Falta la unidad de "' + txt(its[i].material, 60) + '".');
+        if (!(q > 0)) return err('Revisa la cantidad de "' + nom + '".');
+        if (!ins && !txt(its[i].unidad)) return err('Escoge la unidad de "' + nom + '".');
       }
       var num = txt(n.numero, 30) || (p.codigo + '-' + String(Date.now()).slice(-5));
       var base = num, k = 1;
@@ -327,11 +372,13 @@ function aplicarAccion(db, a, p, h, suc, reg) {
       };
       db.salidas.push(s); tocar(s);
       its.forEach(function (x, j) {
-        var it = { id: s.id + '-' + (j + 1), salida_id: s.id, numero: num, material: txt(x.material, 120),
-          unidad: txt(x.unidad, 20), cant: aNumero(x.cant), cant_ent: '', obs: txt(x.obs, 200) };
+        var ins = insDe[j];
+        var it = { id: s.id + '-' + (j + 1), salida_id: s.id, numero: num, material: ins ? ins.nombre : txt(x.material, 120),
+          unidad: ins ? ins.unidad : txt(x.unidad, 20), cant: aNumero(x.cant), cant_ent: '', obs: txt(x.obs, 200),
+          insumo: ins ? ins.codigo : '', texto: ins ? '' : txt(x.material, 120), enlazo: '' };
         db.items.push(it); suc.items[it.id] = it;
       });
-      log(s, its.length + ' materiales · ' + s.actividad);
+      log(s, its.length + ' materiales · ' + (s.actividad || 'actividad por definir'));
       return { ok: true, numero: num, estado: s.estado };
     }
     case 'autorizar':
@@ -373,6 +420,8 @@ function aplicarAccion(db, a, p, h, suc, reg) {
       if (!puede(p, 'imputar')) return err('No tienes permiso para marcar la imputación en SAO.');
       if (s.estado !== 'Entregada') return err('La salida ' + s.numero + ' está ' + s.estado.toLowerCase() + '; solo se imputan las entregadas.');
       if (!s.centro || !s.actividad_cod) return err('A la salida ' + s.numero + ' le falta el centro de costo o el código de actividad. Corrígela antes de imputar.');
+      var sinIns = itemsDe(s.id).filter(function (x) { return !x.insumo; }).length;
+      if (sinIns) return err('A la salida ' + s.numero + ' le falta enlazar ' + sinIns + ' material(es) con su insumo de SAO.');
       if (!txt(d.sao)) return err('Escribe el consecutivo de SAO.');
       s.estado = 'Imputada SAO'; s.sao = txt(d.sao, 40); s.imputo = p.nombre; s.f_imputo = h.fechaLocal; tocar(s); log(s, 'SAO ' + s.sao);
       return { ok: true };
@@ -388,14 +437,61 @@ function aplicarAccion(db, a, p, h, suc, reg) {
       var cc = buscar(db.centros, 'codigo', txt(d.centro, 40));
       if (!cc) return err('Escoge el centro de costo.');
       if (!txt(d.actividad)) return err('Escoge la actividad.');
-      var antes = s.centro + ' · ' + (s.actividad_cod ? s.actividad_cod + ' ' : '') + s.actividad;
+      var antes = s.centro + ' · ' + (s.actividad_cod ? s.actividad_cod + ' ' : '') + (s.actividad || 'actividad por definir');
+      var escrita = !s.actividad_cod ? s.actividad : '';
       s.centro = cc.codigo; s.actividad_cod = txt(d.actividad_cod, 40); s.actividad = txt(d.actividad, 200);
+      if (escrita && s.actividad_cod) aprender(db, suc, 'actividad', escrita, s.actividad_cod, h);
       var ahora = s.centro + ' · ' + (s.actividad_cod ? s.actividad_cod + ' ' : '') + s.actividad;
       var com = { id: txt(d.id, 60) || ('C' + h.ahora), salida_id: s.id, numero: s.numero, fecha: h.fechaLocal, persona: p.nombre,
         texto: 'Cambió la imputación de "' + antes + '" a "' + ahora + '".' + (txt(d.razon) ? ' Motivo: ' + txt(d.razon, 200) : '') };
       if (!buscar(db.comentarios, 'id', com.id)) { db.comentarios.push(com); suc.comentarios[com.id] = com; }
       tocar(s); log(s, com.texto);
       return { ok: true };
+    }
+    case 'enlazar': {
+      // El almacenista (o quien corrige) dice a qué insumo de SAO corresponde un material.
+      if (!puede(p, 'entregar') && !puede(p, 'corregir')) return err('No tienes permiso para enlazar materiales.');
+      if (['Por autorizar', 'Autorizada', 'Entregada'].indexOf(s.estado) < 0) return err('Ya no se puede cambiar: está ' + s.estado.toLowerCase() + '.');
+      var itm = buscar(db.items, 'id', txt(d.item_id, 80));
+      if (!itm || itm.salida_id !== s.id) return err('No encontré ese material en la salida.');
+      var ie = buscar(db.insumos, 'codigo', txt(d.insumo, 40));
+      if (!ie) return err('Ese insumo no está en la lista de SAO.');
+      var otraUnd = claveTexto(ie.unidad) !== claveTexto(itm.unidad);
+      var nc = aNumero(d.cant), ne = aNumero(d.cant_ent);
+      // Si cambia la unidad, las cantidades se vuelven a escribir: 2 bultos no son 2 kg.
+      if (otraUnd && !(nc > 0)) return err('El insumo se maneja en ' + ie.unidad + '. Escribe cuánto pidieron en ' + ie.unidad + '.');
+      if (otraUnd && s.estado === 'Entregada' && !(ne >= 0)) return err('Escribe cuánto se entregó en ' + ie.unidad + '.');
+      var previo = itm.material + ' (' + itm.cant + ' ' + itm.unidad + ')';
+      if (!itm.insumo && !itm.texto) itm.texto = itm.material;
+      itm.insumo = ie.codigo; itm.material = ie.nombre; itm.unidad = ie.unidad; itm.enlazo = p.nombre;
+      if (otraUnd) { itm.cant = nc; if (s.estado === 'Entregada') itm.cant_ent = ne; }
+      suc.items[itm.id] = itm;
+      if (itm.texto) aprender(db, suc, 'insumo', itm.texto, ie.codigo, h);
+      var ce = { id: txt(d.id, 60) || ('C' + h.ahora + itm.id), salida_id: s.id, numero: s.numero, fecha: h.fechaLocal, persona: p.nombre,
+        texto: 'Enlazó "' + previo + '" con el insumo ' + ie.codigo + ' ' + ie.nombre + (otraUnd ? ': ' + itm.cant + ' ' + ie.unidad : '') + '.' };
+      if (!buscar(db.comentarios, 'id', ce.id)) { db.comentarios.push(ce); suc.comentarios[ce.id] = ce; }
+      tocar(s); log(s, ce.texto);
+      return { ok: true };
+    }
+    case 'insumos_importar': {
+      if (!puede(p, 'admin')) return err('Solo costos o el administrador cargan los insumos.');
+      var li = d.lista || [];
+      if (!li.length) return err('No hay insumos para guardar.');
+      if (li.length > 5000) return err('Máximo 5000 insumos por vez.');
+      for (i = 0; i < li.length; i++) if (!txt(li[i].codigo) || !txt(li[i].nombre)) return err('Cada insumo necesita código y nombre (revisa la fila ' + (i + 1) + ').');
+      var porCod = {}, vistos = {}, inact = 0;
+      db.insumos.forEach(function (x) { porCod[x.codigo] = x; });
+      li.forEach(function (y) {
+        var cd = txt(y.codigo, 40), ix = porCod[cd];
+        if (!ix) { ix = { codigo: cd }; db.insumos.push(ix); porCod[cd] = ix; }
+        var sd = aNumero(y.saldo);
+        ix.nombre = txt(y.nombre, 160); ix.unidad = txt(y.unidad, 20) || 'und'; ix.saldo = isNaN(sd) ? '' : sd; ix.activo = true; ix.act = h.ahora;
+        suc.insumos[cd] = ix; vistos[cd] = 1;
+      });
+      // Lo que ya no viene en el inventario queda inactivo (no se borra: hay salidas que lo usan).
+      if (d.reemplazar) db.insumos.forEach(function (x) { if (!vistos[x.codigo] && x.activo) { x.activo = false; x.act = h.ahora; suc.insumos[x.codigo] = x; inact++; } });
+      reg.push({ fecha: h.fechaLocal, aid: a.aid, persona: p.nombre, accion: t, numero: '', detalle: li.length + ' insumos, ' + inact + ' quedaron inactivos' });
+      return { ok: true, cantidad: li.length, inactivos: inact };
     }
     case 'comentar': {
       if (!txt(d.texto)) return err('Escribe el comentario.');
@@ -514,6 +610,14 @@ function procesar(db, req, h) {
     actividades: db.actividades.map(function (x) { return { codigo: x.codigo, nombre: x.nombre, centro: x.centro || '', activa: !!x.activa, uso: uso[x.codigo] || 0 }; }),
     centros: db.centros.map(function (x) { return { codigo: x.codigo, nombre: x.nombre, activo: !!x.activo }; })
   };
+  // Los insumos se mandan solo cuando cambian (son muchos); las equivalencias, solo las nuevas.
+  var catVer = '';
+  db.insumos.forEach(function (x) { if (String(x.act) > catVer) catVer = String(x.act); });
+  if (!desde || txt(req.cat, 40) !== catVer) {
+    datos.cat = catVer;
+    datos.insumos = db.insumos.filter(function (x) { return x.activo; }).map(function (x) { return { codigo: x.codigo, nombre: x.nombre, unidad: x.unidad, saldo: x.saldo }; });
+  }
+  datos.alias = db.alias.filter(function (x) { return !desde || String(x.act) > desde; }).map(function (x) { return { id: x.id, tipo: x.tipo, texto: x.texto, codigo: x.codigo, veces: Number(x.veces) || 0 }; });
   if (puede(p, 'admin') || puede(p, 'equipo')) datos.personas = db.personas.filter(function (x) { return manejaPersona(p, x); }).map(publica);
   return {
     resp: { ok: true, ahora: h.ahora, persona: publica(p), permisos: permisos(p), resultados: resultados, datos: datos },
@@ -527,7 +631,7 @@ function procesar(db, req, h) {
 // ===================== APP (pantallas) =====================
 // Salidas de Almacén · versión 0.2 (prototipo, roles por pantalla, colores de SAO)
 {
-const VERSION = '0.2.3';
+const VERSION = '0.3.0';
 // ---------- Botón "x" para borrar rápido cualquier caja de texto ----------
 const TIPOS_X = ['', 'text', 'search', 'tel', 'email', 'url', 'number', 'password'];
 function ponerX(raiz) {
@@ -590,7 +694,7 @@ function cuando(f) {
   return (+m[3]) + ' ' + MESES[+m[2] - 1] + ' ' + hr;
 }
 function fmt(n) { if (n === '' || n == null) return ''; const x = Number(n); return isFinite(x) ? x.toLocaleString('es-CO', { maximumFractionDigits: 3 }) : String(n); }
-function vacio() { return { salidas: [], items: [], comentarios: [], actividades: [], centros: [], personas: [] }; }
+function vacio() { return { salidas: [], items: [], comentarios: [], actividades: [], centros: [], personas: [], insumos: [], alias: [], cat: '' }; }
 
 // ---------- Guardado en el celular (con respaldo en memoria si falla) ----------
 const MEM = {}; let avisoGuardado = false;
@@ -609,12 +713,12 @@ let cfg = S.get('cfg', { url: '', modo: '' });
 const K = n => (cfg.modo === 'demo' ? 'demo_' : 'real_') + n;
 let ses, base, cola, desde, ultima, borrador;
 function cargarEstado() {
-  ses = S.get(K('ses'), null); base = S.get(K('base'), vacio()); cola = S.get(K('cola'), []);
+  ses = S.get(K('ses'), null); base = Object.assign(vacio(), S.get(K('base'), {})); cola = S.get(K('cola'), []);
   desde = S.get(K('desde'), ''); ultima = S.get(K('ultima'), ''); borrador = S.get(K('borrador'), null);
 }
 cargarEstado();
 let vista = vacio(), pendientes = new Set(), tab = S.get('tab', ''), sinSenal = false, sincronizando = false, errorSync = '';
-const ui = { mis: 'todas', alm: 'entregar', almQ: '', adm: 'personas', admQ: '', conv: 'lista', sel: new Set(), nuevas: new Set(), con: { desde: hoyISO(new Date(Date.now() - 30 * 864e5)), hasta: hoyISO(), estado: '', centro: '', q: '' }, hecha: null };
+const ui = { mis: 'todas', alm: 'entregar', almQ: '', adm: 'personas', admQ: '', conv: 'lista', sel: new Set(), nuevas: new Set(), con: { rango: 'd30', desde: hoyISO(new Date(Date.now() - 29 * 864e5)), hasta: hoyISO(), estado: '', centro: '', q: '' }, hecha: null };
 function guardarTodo() {
   S.set('cfg', cfg); S.set(K('ses'), ses); S.set(K('base'), base); S.set(K('cola'), cola);
   S.set(K('desde'), desde); S.set(K('ultima'), ultima); S.set('tab', tab);
@@ -638,6 +742,8 @@ const CLASE = { 'Por autorizar': 'e-pa', 'Autorizada': 'e-au', 'Entregada': 'e-e
 const ESTADO_SIMPLE = { 'Por autorizar': 'Esperando visto bueno', 'Autorizada': 'Lista para recoger', 'Entregada': 'Entregada', 'Imputada SAO': 'Entregada', 'Rechazada': 'Rechazada', 'Anulada': 'Anulada' };
 const estadoTxt = s => (P('simple') ? ESTADO_SIMPLE[s.estado] : s.estado) + (parcial(s) ? ' · parcial' : '');
 const claseDe = s => (P('simple') && s.estado === 'Imputada SAO') ? 'e-en' : CLASE[s.estado];
+const actTxt = s => s.actividad || 'Actividad por definir';
+const sinInsumo = s => itemsDe(s.id).filter(i => !i.insumo).length;
 const parcial = s => (s.estado === 'Entregada' || s.estado === 'Imputada SAO') && itemsDe(s.id).some(i => Number(i.cant_ent) < Number(i.cant));
 
 // ---------- Avisos y ventanas ----------
@@ -724,6 +830,11 @@ function integrar(d) {
     base.comentarios = base.comentarios.filter(c => !ids.has(c.salida_id)).concat(d.comentarios || []);
   }
   base.actividades = d.actividades || []; base.centros = d.centros || []; base.personas = d.personas || [];
+  if (d.insumos) { base.insumos = d.insumos; base.cat = d.cat || ''; indiceIns = null; }
+  if (d.alias) {
+    if (d.completo) base.alias = d.alias;
+    else { const ids = new Set(d.alias.map(a => a.id)); base.alias = base.alias.filter(a => !ids.has(a.id)).concat(d.alias); }
+  }
 }
 async function sincronizar(completo) {
   if (!ses || sincronizando) return;
@@ -731,7 +842,7 @@ async function sincronizar(completo) {
   let otraVez = false;
   try {
     const lote = cola.slice(0, 30);
-    const r = await llamar({ tipo: 'sync', codigo: ses.codigo, clave: ses.clave, desde: completo ? '' : desde, acciones: lote });
+    const r = await llamar({ tipo: 'sync', codigo: ses.codigo, clave: ses.clave, desde: completo ? '' : desde, cat: completo ? '' : base.cat, acciones: lote });
     sinSenal = false;
     if (!r || !r.ok) {
       errorSync = (r && r.error) || 'Error desconocido';
@@ -775,7 +886,7 @@ async function entrar(codigo, clave) {
   if (dueno && dueno !== r.persona.codigo) cola = [];
   S.set(K('colaDueno'), r.persona.codigo);
   ses = { codigo: r.persona.codigo, clave, persona: r.persona, permisos: r.permisos };
-  base = vacio(); integrar(r.datos); desde = r.ahora; ultima = new Date().toISOString(); tab = ''; ui.hecha = null; ui.nuevas.clear(); ui.sel.clear();
+  base = vacio(); integrar(r.datos); desde = r.ahora; ultima = new Date().toISOString(); tab = ''; ui.hecha = null; ui.nuevas.clear(); ui.sel.clear(); ui.almQ = ''; ui.admQ = '';
   S.del(K('conocidas'));
   guardarTodo(); recalcular(); revisarNuevas(); render();
   if (cola.length) sincronizar();
@@ -851,19 +962,39 @@ function semillaDemo() {
       recibe: rec, nota: '', estado, autorizo: '', f_autorizo: '', motivo: '', entrego: '', f_entrego: '', obs_entrega: '', imputo: '', f_imputo: '', sao: '', act: iso(hA), act_por: p.nombre }, extra));
     its.forEach((x, j) => db.items.push({ id: id + '-' + (j + 1), salida_id: id, numero: num, material: x[0], unidad: x[1], cant: x[2], cant_ent: x[3] == null ? '' : x[3], obs: '' }));
   };
-  sal('D1', 'M1-DEMO-1', 1, 'P2', 'TORRE1', '04.05', 'Pedro Cardona', 'Por autorizar', {}, [['Cemento gris 50 kg', 'bulto', 10], ['Arena de pega', 'm³', 2]]);
-  sal('D2', 'S1-DEMO-1', 3, 'P4', 'TORRE1', '09.01', 'Marta Henao', 'Por autorizar', { nota: 'Para el cerramiento del piso 6' }, [['Cinta de señalización', 'rollo', 3], ['Guantes de vaquetilla', 'par', 6]]);
-  sal('D3', 'RES-DEMO-1', 5, 'P5', 'SOTANOS', '07.01', 'Óscar Muñoz', 'Autorizada', { autorizo: 'Andrés Mejía (al otorgar)', f_autorizo: f(5) }, [['Varilla 1/2" x 6 m', 'varilla', 40], ['Alambre negro calibre 18', 'kg', 15]]);
-  sal('D4', 'M2-DEMO-1', 26, 'P3', 'TORRE1', '05.01', 'Juan Zapata', 'Entregada', { autorizo: 'Andrés Mejía', f_autorizo: f(25), entrego: 'Diego Ospina', f_entrego: f(24) }, [['Cemento gris 50 kg', 'bulto', 8, 8], ['Arena de revoque', 'm³', 1.5, 1]]);
+  sal('D1', 'M1-DEMO-1', 1, 'P2', 'TORRE1', '04.05', 'Pedro Cardona', 'Por autorizar', {}, [['Cemento gris uso general 50 kg', 'bulto', 10], ['Arena de pega', 'm³', 2]]);
+  sal('D2', 'S1-DEMO-1', 3, 'P4', 'TORRE1', '09.01', 'Marta Henao', 'Por autorizar', { nota: 'Para el cerramiento del piso 6' }, [['Cinta de señalización peligro', 'rollo', 3], ['Guantes de vaquetilla', 'par', 6]]);
+  sal('D3', 'RES-DEMO-1', 5, 'P5', 'SOTANOS', '07.01', 'Óscar Muñoz', 'Autorizada', { autorizo: 'Andrés Mejía (al otorgar)', f_autorizo: f(5) }, [['Acero corrugado 1/2" x 6 m', 'varilla', 40], ['Alambre negro recocido calibre 18', 'kg', 15]]);
+  sal('D4', 'M2-DEMO-1', 26, 'P3', 'TORRE1', '05.01', 'Juan Zapata', 'Entregada', { autorizo: 'Andrés Mejía', f_autorizo: f(25), entrego: 'Diego Ospina', f_entrego: f(24) }, [['Cemento gris uso general 50 kg', 'bulto', 8, 8], ['Arena de revoque', 'm³', 1.5, 1]]);
   sal('D5', 'M1-DEMO-2', 50, 'P2', 'URBAN', '12.02', 'Pedro Cardona', 'Imputada SAO', { autorizo: 'Andrés Mejía', f_autorizo: f(49), entrego: 'Diego Ospina', f_entrego: f(48), imputo: 'Diego Ospina', f_imputo: f(47), sao: '10457' }, [['Concreto 3000 psi', 'm³', 2, 2]]);
   sal('D6', 'M2-DEMO-2', 30, 'P3', 'CAMP', '13.01', 'Juan Zapata', 'Rechazada', { autorizo: 'Andrés Mejía', f_autorizo: f(29), motivo: 'Eso ya se sacó ayer en la salida de Carlos.' }, [['Puntilla 2"', 'kg', 5]]);
-  sal('D7', 'M1-DEMO-3', 20, 'P2', 'TORRE1', '05.01', 'Pedro Cardona', 'Entregada', { autorizo: 'Carlos Restrepo (al otorgar)', f_autorizo: f(20), entrego: 'Diego Ospina', f_entrego: f(19) }, [['Cemento gris 50 kg', 'bulto', 6, 6], ['Arena de revoque', 'm³', 1, 1]]);
-  sal('D8', 'M1-DEMO-4', 8, 'P2', '', 'Arreglo de la rampa de acceso', 'Pedro Cardona', 'Entregada', { autorizo: 'Carlos Restrepo (al otorgar)', f_autorizo: f(8), entrego: 'Diego Ospina', f_entrego: f(7) }, [['Cemento gris 50 kg', 'bulto', 2, 2], ['Gravilla', 'm³', 0.5, 0.5]]);
+  sal('D7', 'M1-DEMO-3', 20, 'P2', 'TORRE1', '05.01', 'Pedro Cardona', 'Entregada', { autorizo: 'Carlos Restrepo (al otorgar)', f_autorizo: f(20), entrego: 'Diego Ospina', f_entrego: f(19) }, [['Cemento gris uso general 50 kg', 'bulto', 6, 6], ['Arena de revoque', 'm³', 1, 1]]);
+  sal('D8', 'M1-DEMO-4', 8, 'P2', '', 'Arreglo de la rampa de acceso', 'Pedro Cardona', 'Entregada', { autorizo: 'Carlos Restrepo (al otorgar)', f_autorizo: f(8), entrego: 'Diego Ospina', f_entrego: f(7) }, [['Cemento gris uso general 50 kg', 'bulto', 2, 2], ['Gravilla', 'm³', 0.5, 0.5]]);
+  // Insumos inventados para la demostración (los reales los pega costos desde SAO)
+  db.insumos = [
+    ['10101', 'Cemento gris uso general 50 kg', 'bulto', 320], ['10105', 'Cemento blanco 25 kg', 'bulto', 12], ['10210', 'Arena de pega', 'm³', 18],
+    ['10211', 'Arena de revoque', 'm³', 9], ['10230', 'Grava triturada 3/4"', 'm³', 14], ['10310', 'Bloque de arcilla #5', 'und', 4200],
+    ['10520', 'Pegante para cerámica gris 25 kg', 'bulto', 40], ['10530', 'Mortero seco para mampostería 40 kg', 'bulto', 55],
+    ['20110', 'Acero corrugado 1/2" x 6 m', 'varilla', 380], ['20115', 'Acero corrugado 3/8" x 6 m', 'varilla', 510], ['20150', 'Alambre negro recocido calibre 18', 'kg', 120],
+    ['20210', 'Clavo de acero 2"', 'caja', 30], ['20211', 'Clavo común 2 1/2"', 'kg', 45], ['20220', 'Disco de corte metal 7"', 'und', 60], ['20221', 'Disco de corte concreto 14"', 'und', 8],
+    ['30110', 'Tubo PVC sanitario 4"', 'und', 75], ['30115', 'Tubo PVC presión 1/2"', 'und', 140], ['30120', 'Soldadura líquida PVC 1/4 gl', 'und', 22],
+    ['40110', 'Guante de vaqueta', 'par', 95], ['40115', 'Tapabocas N95', 'und', 300], ['40120', 'Cinta de señalización peligro', 'rollo', 25], ['40130', 'Casco de seguridad', 'und', 18],
+    ['50110', 'Desmoldante para formaleta', 'galón', 16], ['50120', 'Tabla burra 30 cm x 3 m', 'und', 210], ['50130', 'Puntal metálico 3 m', 'und', 140],
+    ['60110', 'Escoba plástica', 'und', 14], ['60115', 'Bolsa de basura industrial', 'paquete', 30], ['60120', 'Café molido 500 g', 'und', 10],
+    ['70110', 'Impermeabilizante acrílico', 'galón', 24], ['70120', 'Vinilo blanco tipo 1', 'galón', 36]
+  ].map(x => ({ codigo: x[0], nombre: x[1], unidad: x[2], saldo: x[3], activo: true, act: '2026-12-01T12:00:00.000Z' }));
+  db.alias = [['insumo', 'puntilla 2', '20211', 3], ['insumo', 'pegante gris', '10520', 2], ['insumo', 'hierro de media', '20110', 4], ['actividad', 'arreglo de la rampa de acceso', '12.02', 1]]
+    .map(x => ({ id: x[0] + '|' + claveTexto(x[1]), tipo: x[0], texto: x[1], codigo: x[2], veces: x[3], act: '2026-12-01T12:00:00.000Z' }));
+  const porNombre = {}; db.insumos.forEach(x => { porNombre[x.nombre] = x; });
+  db.items.forEach(it => { const x = porNombre[it.material]; if (x) { it.insumo = x.codigo; it.texto = ''; } else { it.insumo = ''; it.texto = it.material; } it.enlazo = ''; });
   db.comentarios.push({ id: 'DC1', salida_id: 'D4', numero: 'M2-DEMO-1', fecha: f(24), persona: 'Diego Ospina', texto: 'Solo había 1 m³ de arena de revoque. El resto llega el jueves.' });
   return db;
 }
 function demoServidor(req) {
-  const db = S.get('demo_db', null) || semillaDemo();
+  let db = S.get('demo_db', null);
+  // Una demostración guardada con una versión anterior no trae insumos: se vuelve a sembrar.
+  if (!db || !db.insumos || !db.insumos.length) { db = semillaDemo(); S.set('demo_aids', []); }
+  for (const k in TABLAS) if (!db[k]) db[k] = [];
   const hechos = new Set(S.get('demo_aids', []));
   const ahora = new Date();
   const h = { ahora: ahora.toISOString(), fechaLocal: fechaLocal(ahora), hace120: new Date(ahora - 120 * 864e5).toISOString(),
@@ -904,13 +1035,13 @@ function contador(id) {
 function pintarCab() {
   const c = $('#cab');
   if (!ses) { c.innerHTML = '<div class="cab-in"><div class="cab-t"><b>Salidas de Almacén</b><span>Para usar con SAO</span></div></div>'; return; }
+  // Mientras sincroniza solo gira el ícono: el texto no cambia, así nada se mueve en la pantalla.
   let cls = '', t = 'Al día';
-  if (sincronizando) { cls = 'esp'; t = 'Enviando…'; }
-  else if (sinSenal) { cls = 'mal'; t = cola.length ? 'Sin señal · ' + cola.length + ' sin enviar' : 'Sin señal'; }
-  else if (errorSync) { cls = 'mal'; t = 'Error al sincronizar'; }
+  if (sinSenal) { cls = 'mal'; t = cola.length ? cola.length + ' sin enviar' : 'Sin señal'; }
+  else if (errorSync) { cls = 'mal'; t = 'Error'; }
   else if (cola.length) { cls = 'esp'; t = cola.length + ' sin enviar'; }
   c.innerHTML = '<div class="cab-in"><div class="cab-t"><b>Salidas de Almacén</b><span>' + esc(ses.persona.nombre) + ' · ' + esc(ses.persona.rol) + (cfg.modo === 'demo' ? ' · demostración' : '') + '</span></div>'
-    + '<button class="pill ' + cls + '" data-sync aria-label="Sincronizar"><i></i>' + esc(t) + '</button><button class="icono" data-menu aria-label="Menú">' + IC.menu + '</button></div>';
+    + '<button class="pill ' + cls + '" data-sync aria-label="' + (sincronizando ? 'Sincronizando' : 'Sincronizar') + '"><i' + (sincronizando ? ' class="gira"' : '') + '></i>' + esc(t) + '</button><button class="icono" data-menu aria-label="Menú">' + IC.menu + '</button></div>';
 }
 function pintarNav() {
   const n = $('#nav');
@@ -921,9 +1052,15 @@ function pintarNav() {
     return '<button class="tab' + (t[0] === tab ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[2] + '<span>' + esc(t[1]) + '</span>' + (k ? '<span class="n">' + k + '</span>' : '') + '</button>';
   }).join('') + '</div>';
 }
-let renderPend = false;
+let renderPend = false, firmaPintada = '';
+// Huella de lo que se ve: si la sincronización no trajo nada nuevo, la pantalla no se vuelve a dibujar.
+function huella() {
+  return [tab, vista.salidas.length, vista.salidas.reduce((m, s) => s.act > m ? s.act : m, ''), vista.items.length, vista.comentarios.length,
+    pendientes.size, cola.length, base.cat, (vista.alias || []).length, vista.actividades.length, vista.centros.length, (vista.personas || []).length, ui.nuevas.size].join('|');
+}
 function renderSuave() {
   pintarCab(); pintarNav();
+  if (huella() === firmaPintada) return;
   const a = document.activeElement;
   if (a && $('#app').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { renderPend = true; return; }
   pintarApp();
@@ -933,14 +1070,18 @@ document.addEventListener('focusout', () => setTimeout(() => {
   if (renderPend && !(a && $('#app').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) { renderPend = false; pintarApp(); }
 }, 150));
 function render() { pintarCab(); pintarNav(); pintarApp(); }
+let tabPintada = '';
 function pintarApp() {
   renderPend = false;
-  const app = $('#app');
+  const app = $('#app'), y = window.scrollY, mismaTab = tabPintada === tab;
   if (!ses) { app.innerHTML = htmlEntrar(); return; }
   const ts = pestanas();
   if (!ts.find(t => t[0] === tab)) tab = ts.length ? ts[0][0] : '';
   const f = { nueva: htmlNueva, mis: htmlMis, autorizar: htmlAutorizar, almacen: htmlAlmacen, consulta: htmlConsulta, admin: htmlAdmin }[tab];
   app.innerHTML = f ? f() : '<div class="vacio">No tienes pantallas asignadas. Habla con el administrador.</div>';
+  firmaPintada = huella(); tabPintada = tab;
+  // Al volver a dibujar la misma pantalla, se queda donde estaba (no salta arriba ni abajo)
+  if (mismaTab && y) window.scrollTo(0, y);
 }
 
 // ---------- Pantalla: entrar ----------
@@ -964,8 +1105,82 @@ function htmlEntrar() {
   return h;
 }
 
+// ---------- Buscador de insumos: sin tildes, en cualquier orden y con errores de ortografía ----------
+// Palabras que en obra se usan por otras (el buscador las prueba también)
+const SINONIMOS = { puntilla: ['clavo'], clavo: ['puntilla'], hierro: ['acero', 'varilla'], varilla: ['acero'], triturado: ['grava', 'gravilla'], gravilla: ['grava', 'triturado'],
+  grava: ['triturado'], pegante: ['pega', 'pegacor'], pegacor: ['pegante'], pintura: ['vinilo'], vinilo: ['pintura'], tubo: ['tuberia'], tuberia: ['tubo'],
+  ladrillo: ['bloque'], bloque: ['ladrillo'], guantes: ['guante'], desmoldante: ['desencofrante', 'acpm'], desencofrante: ['desmoldante'], tapaboca: ['tapabocas'] };
+let indiceIns = null;
+function indiceInsumos() {
+  if (indiceIns) return indiceIns;
+  indiceIns = (vista.insumos || []).map(x => ({ x, pal: claveTexto(x.nombre).split(' ').filter(Boolean), cod: claveTexto(x.codigo) }));
+  return indiceIns;
+}
+function parecido(a, b) {   // cuántas letras hay que cambiar para ir de a a b (corta en 3)
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let min = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (cur[j] < min) min = cur[j]; }
+    if (min > 2) return 3; prev = cur;
+  }
+  return prev[b.length];
+}
+function puntajePalabra(q, pal) {
+  let mejor = 0;
+  for (const w of pal) {
+    let v = 0;
+    if (w === q) v = 4; else if (w.startsWith(q)) v = 3; else if (q.length >= 3 && w.includes(q)) v = 2;
+    else if (q.length >= 4) { const d = parecido(q, w.slice(0, Math.max(q.length, Math.min(w.length, q.length + 1)))); if (d <= (q.length >= 7 ? 2 : 1)) v = 1.5; }
+    if (v > mejor) mejor = v;
+  }
+  return mejor;
+}
+// Devuelve [{x: insumo, p: puntaje, alias: 'como lo escribieron antes'}]
+function buscarInsumos(q, lim) {
+  const qs = claveTexto(q).split(' ').filter(Boolean); if (!qs.length) return [];
+  const extra = {}, kq = qs.join(' ');
+  (vista.alias || []).forEach(a => {
+    if (a.tipo !== 'insumo') return;
+    const ka = claveTexto(a.texto);
+    if (ka === kq || (kq.length >= 3 && ka.includes(kq))) extra[a.codigo] = { p: (ka === kq ? 20 : 10) + Math.min(a.veces || 0, 10), t: a.texto };
+  });
+  const uso = usoInsumos(), r = [];
+  indiceInsumos().forEach(({ x, pal, cod }) => {
+    let p = 0, todas = true;
+    for (const w of qs) {
+      if (cod === w || cod.startsWith(w) && w.length >= 3) { p += 4; continue; }
+      let v = puntajePalabra(w, pal);
+      if (!v && SINONIMOS[w]) SINONIMOS[w].forEach(o => { v = Math.max(v, puntajePalabra(o, pal) * 0.8); });
+      if (!v) { todas = false; break; }
+      p += v;
+    }
+    const al = extra[x.codigo];
+    if (!todas && !al) return;
+    if (!todas) p = 0;
+    r.push({ x, p: p + (al ? al.p : 0) + Math.min(uso[x.codigo] || 0, 8) * 0.3, alias: al ? al.t : '' });
+  });
+  return r.sort((a, b) => b.p - a.p || a.x.nombre.localeCompare(b.x.nombre, 'es')).slice(0, lim || 8);
+}
+// Cuántas veces ha pedido cada insumo esta persona (o la obra, si la persona revisa)
+function usoInsumos() {
+  const u = {}, mias = new Set(vista.salidas.filter(s => !P('simple') || s.creador_id === ses.persona.id).map(s => s.id));
+  vista.items.forEach(i => { if (i.insumo && mias.has(i.salida_id)) u[i.insumo] = (u[i.insumo] || 0) + 1; });
+  return u;
+}
+function insumosFrecuentes(n) {
+  const u = usoInsumos(), por = {}; (vista.insumos || []).forEach(x => { por[x.codigo] = x; });
+  return Object.keys(u).filter(c => por[c]).sort((a, b) => u[b] - u[a]).slice(0, n).map(c => por[c]);
+}
+// Sugerencia por lo que escribió alguien antes ("pegante gris" → el insumo que enlazó el almacenista)
+function aliasDe(tipo, texto) {
+  const k = claveTexto(texto); if (!k) return null;
+  return (vista.alias || []).find(a => a.tipo === tipo && claveTexto(a.texto) === k) || null;
+}
+
 // ---------- Pantalla: nueva salida ----------
-function nuevoBorrador() { return { centro: '', actividad_cod: '', actividad: '', libre: false, recibe: '', nota: '', items: [{ material: '', cant: '', unidad: '' }] }; }
+const itemVacio = () => ({ insumo: '', material: '', cant: '', unidad: '', libre: false, q: '' });
+function nuevoBorrador() { return { centro: '', actividad_cod: '', actividad: '', libre: false, nosabe: false, recibe: '', nota: '', items: [itemVacio()] }; }
 const actsDe = centro => vista.actividades.filter(a => a.activa && (!centro || !a.centro || a.centro === centro));
 function sugeridas(centro) {
   const mio = {};
@@ -999,16 +1214,15 @@ function htmlNueva() {
     + centros.map(c => '<button type="button" class="chip' + (b.centro === c.codigo ? ' on' : '') + '" data-centro="' + esc(c.codigo) + '">' + esc(c.nombre) + '</button>').join('') + '</div></section>';
   h += '<section class="talon-s"><p class="paso">' + (simple ? '¿Para qué trabajo es?' : 'Actividad') + '</p>';
   if (!simple && !b.centro) h += '<p class="muted">Primero escoge el centro de costo.</p>';
+  else if (b.nosabe) h += '<div class="elegida"><div><b>La define el residente</b><br><span class="muted chico">Puedes otorgar la salida igual.</span></div><button type="button" class="btn sec" data-act-cambiar>Cambiar</button></div>';
   else if (b.actividad && !b.libre) h += '<div class="elegida"><div><b>' + esc(b.actividad) + '</b>' + (simple ? '' : '<br><span class="muted chico">' + esc(b.actividad_cod) + '</span>') + '</div><button type="button" class="btn sec" data-act-cambiar>Cambiar</button></div>';
   else if (b.libre) h += '<input data-b="actividad" value="' + esc(b.actividad) + '" placeholder="Escribe el trabajo. Ej.: pañete del piso 6" autocomplete="off"><button type="button" class="btn sec ancho" style="margin-top:8px" data-act-lista>Mejor buscar en la lista</button>'
     + (simple ? '' : '<p class="muted chico" style="margin-top:8px">Queda sin código de SAO. El almacén o costos la corrigen antes de imputar.</p>');
   else h += '<input type="search" id="n-buscar" placeholder="Buscar: pañete, acero, concreto…" autocomplete="off"><div id="n-res" style="margin-top:10px">' + htmlBuscarAct(b.centro, '', '') + '</div>'
-    + '<button type="button" class="btn sec ancho" style="margin-top:10px" data-act-libre>No está en la lista: escribirlo</button>';
+    + '<button type="button" class="btn sec ancho" style="margin-top:10px" data-act-libre>No está en la lista: escribirlo</button>'
+    + (simple ? '<button type="button" class="btn sec ancho" style="margin-top:8px" data-act-nose>No sé: que la defina el residente</button>' : '');
   h += '</section>';
-  h += '<section class="talon-s"><p class="paso">Materiales</p>' + b.items.map((it, i) => '<div class="item"><label for="m' + i + '">Material ' + (i + 1) + '</label><input id="m' + i + '" data-it="' + i + '" data-f="material" list="dl-mat" value="' + esc(it.material) + '" placeholder="Ej.: Cemento gris 50 kg" autocomplete="off">'
-    + '<div class="item-f"><div><label for="c' + i + '">Cantidad</label><input id="c' + i + '" data-it="' + i + '" data-f="cant" inputmode="decimal" value="' + esc(it.cant) + '" placeholder="0"></div>'
-    + '<div><label for="u' + i + '">Unidad</label><input id="u' + i + '" data-it="' + i + '" data-f="unidad" list="dl-und" value="' + esc(it.unidad) + '" placeholder="und" autocomplete="off"></div>'
-    + (b.items.length > 1 ? '<button type="button" class="quitar" data-quitar="' + i + '" aria-label="Quitar material ' + (i + 1) + '">×</button>' : '<span></span>') + '</div></div>').join('')
+  h += '<section class="talon-s"><p class="paso">Materiales</p>' + b.items.map((it, i) => htmlItemNuevo(it, i, b.items.length)).join('')
     + '<button type="button" class="btn sec ancho" data-agregar>+ Agregar otro material</button></section>';
   h += '<section class="talon-s"><p class="paso">¿Quién lo recoge?</p><input data-b="recibe" list="dl-rec" value="' + esc(b.recibe) + '" placeholder="Nombre del trabajador" autocomplete="off"></section>';
   h += '<section class="talon-s"><p class="paso">Nota <span class="op-t">(si hace falta)</span></p><textarea data-b="nota" rows="2" placeholder="Ej.: para el piso 6, frente norte">' + esc(b.nota) + '</textarea></section></div>';
@@ -1017,13 +1231,49 @@ function htmlNueva() {
   setTimeout(llenarListas, 0);
   return h;
 }
+// Un material de la salida: se busca en la lista de insumos o se escribe como se conoce.
+function htmlItemNuevo(it, i, n) {
+  const simple = P('simple'), hayLista = (vista.insumos || []).length > 0;
+  let h = '<div class="item"><div class="item-cab"><b>Material ' + (i + 1) + '</b>' + (n > 1 ? '<button type="button" class="quitar" data-quitar="' + i + '" aria-label="Quitar material ' + (i + 1) + '">×</button>' : '') + '</div>';
+  const cant = '<div><label for="c' + i + '">Cantidad</label><input id="c' + i + '" data-it="' + i + '" data-f="cant" inputmode="decimal" value="' + esc(it.cant) + '" placeholder="0"></div>';
+  if (it.insumo) {
+    h += '<div class="elegida"><div><b>' + esc(it.material) + '</b>' + (simple ? '' : '<span class="cod-i">Insumo ' + esc(it.insumo) + '</span>') + '</div><button type="button" class="btn sec" data-mat-cambiar="' + i + '">Cambiar</button></div>'
+      + '<div class="cantund">' + cant + '<div><label>Unidad</label><div class="und-fija">' + esc(it.unidad) + '</div></div></div>';
+  } else if (it.libre || !hayLista) {
+    h += '<label for="m' + i + '">¿Qué material?</label><input id="m' + i + '" data-it="' + i + '" data-f="material" value="' + esc(it.material) + '" placeholder="Escríbelo como lo conoces" autocomplete="off">'
+      + '<div id="ms' + i + '">' + htmlSugLibre(i, it.material) + '</div>'
+      + '<div class="cantund">' + cant + '<div><label for="u' + i + '">Unidad</label><select id="u' + i + '" data-it="' + i + '" data-f="unidad"><option value="">Escoge</option>'
+      + UNIDADES.map(u => '<option' + (it.unidad === u ? ' selected' : '') + '>' + esc(u) + '</option>').join('') + '</select></div></div>'
+      + (hayLista ? '<p class="libre-av">El almacenista lo enlaza con el insumo de SAO al entregarlo.</p><button type="button" class="btn sec ancho" style="margin-top:8px" data-mat-lista="' + i + '">Mejor buscar en la lista</button>' : '');
+  } else {
+    h += '<label for="mb' + i + '">¿Qué material?</label><input type="search" id="mb' + i + '" data-mbus="' + i + '" value="' + esc(it.q) + '" placeholder="Busca: cemento, puntilla, disco…" autocomplete="off">'
+      + '<div class="res-mat" id="mr' + i + '">' + htmlResMat(i, it.q) + '</div>'
+      + '<button type="button" class="btn sec ancho" style="margin-top:8px" data-mat-libre="' + i + '">No lo encuentro: escribirlo</button>';
+  }
+  return h + '</div>';
+}
+// Si alguien ya escribió esto antes y el almacén lo enlazó, se ofrece ese insumo.
+function htmlSugLibre(i, texto) {
+  const a = texto ? aliasDe('insumo', texto) : null, x = a && (vista.insumos || []).find(z => z.codigo === a.codigo);
+  return x ? '<button type="button" class="op" style="margin-top:8px" data-mat="' + i + '" data-ins="' + esc(x.codigo) + '"><b>¿Es ' + esc(x.nombre) + '?</b><small>Así lo enlazó el almacén antes. Tócalo para usarlo.</small></button>' : '';
+}
+function htmlResMat(i, q) {
+  const simple = P('simple');
+  const op = (x, al) => '<button type="button" class="op" data-mat="' + i + '" data-ins="' + esc(x.codigo) + '"><b>' + esc(x.nombre) + '</b><small>' + esc(x.unidad)
+    + (simple ? '' : ' · ' + esc(x.codigo) + (x.saldo !== '' && x.saldo != null ? ' · saldo SAO ' + esc(fmt(x.saldo)) : ''))
+    + (al ? ' · <i>antes escrito "' + esc(al) + '"</i>' : '') + '</small></button>';
+  if (!String(q || '').trim()) {
+    const f = insumosFrecuentes(5);
+    return f.length ? '<p class="paso" style="margin-top:6px">' + (simple ? 'Los que más pides' : 'Los más pedidos') + '</p><div class="opciones">' + f.map(x => op(x)).join('') + '</div>' : '';
+  }
+  const r = buscarInsumos(q, 8);
+  return r.length ? '<div class="opciones">' + r.map(z => op(z.x, z.alias)).join('') + '</div>' : '<p class="muted chico">No encontré "' + esc(q) + '". Prueba con otra palabra o escríbelo tú.</p>';
+}
 function llenarListas() {
   const mats = {}, recs = {};
-  ['Cemento gris 50 kg', 'Arena de pega', 'Arena de revoque', 'Varilla 1/2" x 6 m', 'Alambre negro calibre 18', 'Puntilla 2"', 'Bloque #5', 'Guantes de vaquetilla', 'Cinta de señalización', 'Disco de corte 7"'].forEach(m => mats[m] = 0);
-  vista.items.forEach(i => { mats[i.material] = (mats[i.material] || 0) + 1; });
   vista.salidas.forEach(s => { if (s.recibe) recs[s.recibe] = (recs[s.recibe] || 0) + 1; });
   const op = o => Object.keys(o).sort((a, b) => o[b] - o[a]).slice(0, 200).map(m => '<option value="' + esc(m) + '">').join('');
-  $('#dl-mat').innerHTML = op(mats); $('#dl-rec').innerHTML = op(recs);
+  if ($('#dl-rec')) $('#dl-rec').innerHTML = op(recs);
 }
 function siguienteNumero() {
   const d = new Date(), pre = ses.persona.codigo + '-' + dos(d.getMonth() + 1) + dos(d.getDate()) + '-';
@@ -1032,22 +1282,23 @@ function siguienteNumero() {
 }
 function otorgar() {
   const b = borrador;
-  const its = b.items.filter(i => String(i.material).trim() || String(i.cant).trim()).map(i => ({ material: i.material, cant: i.cant, unidad: i.unidad || 'und' }));
-  const datos = { salida: { id: uid('S'), numero: siguienteNumero(), fecha: fechaLocal(), centro: b.centro, actividad_cod: b.libre ? '' : b.actividad_cod, actividad: b.actividad, recibe: b.recibe, nota: b.nota }, items: its };
+  const its = b.items.filter(i => i.insumo || String(i.material).trim() || String(i.cant).trim()).map(i => ({ insumo: i.insumo || '', material: i.material, cant: i.cant, unidad: i.unidad }));
+  const actividad = b.nosabe ? '' : b.actividad;
+  const datos = { salida: { id: uid('S'), numero: siguienteNumero(), fecha: fechaLocal(), centro: b.centro, actividad_cod: b.libre || b.nosabe ? '' : b.actividad_cod, actividad, recibe: b.recibe, nota: b.nota }, items: its };
   const r = accion('crear', datos);
   if (!r) return;
   ui.hecha = datos.salida.id; borrador = null; S.del(K('borrador')); pintarApp(); window.scrollTo(0, 0);
 }
 function textoSalida(s) {
   const simple = P('simple');
-  return 'Salida de almacén ' + s.numero + '\nRecoge: ' + s.recibe + '\n' + (s.centro ? nombreCentro(s.centro) + ' · ' : '') + (s.actividad_cod && !simple ? s.actividad_cod + ' ' : '') + s.actividad + '\n'
+  return 'Salida de almacén ' + s.numero + '\nRecoge: ' + s.recibe + '\n' + (s.centro ? nombreCentro(s.centro) + ' · ' : '') + (s.actividad_cod && !simple ? s.actividad_cod + ' ' : '') + actTxt(s) + '\n'
     + itemsDe(s.id).map(i => '- ' + i.material + ': ' + fmt(i.cant) + ' ' + i.unidad).join('\n')
     + (s.nota ? '\nNota: ' + s.nota : '') + '\nOtorgó: ' + s.creador + ' · ' + cuando(s.fecha) + '\nEstado: ' + estadoTxt(s);
 }
 // El desprendible con el formato del talonario físico FTTC014
 function htmlFormato(s, simple) {
   const its = itemsDe(s.id), ent = s.estado === 'Entregada' || s.estado === 'Imputada SAO';
-  const destino = [s.centro ? nombreCentro(s.centro) : '', s.actividad].filter(Boolean).join(' · ');
+  const destino = [s.centro ? nombreCentro(s.centro) : '', actTxt(s)].filter(Boolean).join(' · ');
   const vacias = Math.max(0, 3 - its.length);   // renglones en blanco, como en el papel
   return '<div class="fmt">'
     + '<div class="fmt-cab"><div class="fmt-logo">' + (FORMATO.logo ? '<img src="' + FORMATO.logo + '" alt="Logo de la obra">' : '<b>' + esc(FORMATO.titulo) + '</b>') + '</div>'
@@ -1056,7 +1307,7 @@ function htmlFormato(s, simple) {
     + '<div class="fmt-fila"><div><small>DESPACHAR A:</small><b>' + esc(s.recibe) + '</b></div><div class="fmt-no"><small>No.</small><b>' + esc(s.numero) + '</b></div></div>'
     + '<div class="fmt-fila"><div><small>DESTINO:</small>' + esc(destino || '—') + (!simple && !s.actividad_cod ? ' <span class="falta">sin código SAO</span>' : '') + '</div><div><small>FECHA:</small>' + esc(cuando(s.fecha)) + '</div></div>'
     + '<table><thead><tr><th colspan="2" class="fmt-cant">CANTIDAD</th><th rowspan="2">UNID.</th><th rowspan="2">MATERIAL</th></tr><tr><th>PEDIDA</th><th>DESPAC.</th></tr></thead><tbody>'
-    + its.map(i => '<tr><td class="n">' + esc(fmt(i.cant)) + '</td><td class="n"><b>' + (ent ? esc(fmt(i.cant_ent)) : '') + '</b></td><td>' + esc(i.unidad) + '</td><td>' + esc(i.material) + '</td></tr>').join('')
+    + its.map(i => '<tr><td class="n">' + esc(fmt(i.cant)) + '</td><td class="n"><b>' + (ent ? esc(fmt(i.cant_ent)) : '') + '</b></td><td>' + esc(i.unidad) + '</td><td>' + esc(i.material) + (simple ? '' : i.insumo ? '<span class="cod-i">Insumo ' + esc(i.insumo) + '</span>' : '<span class="cod-i"><span class="falta">sin insumo SAO</span></span>') + '</td></tr>').join('')
     + '<tr><td class="vacia"></td><td></td><td></td><td></td></tr>'.repeat(vacias) + '</tbody></table>'
     + (s.nota ? '<div class="fmt-fila" style="grid-template-columns:1fr"><div><small>NOTA:</small>' + esc(s.nota) + '</div></div>' : '')
     + '<div class="fmt-pie"><div>AUTORIZADO POR:<b>' + esc(s.autorizo || (s.estado === 'Por autorizar' ? '' : s.creador)) + '</b><small>Otorgó: ' + esc(s.creador) + '</small></div>'
@@ -1081,7 +1332,7 @@ function tarjeta(s) {
   const its = itemsDe(s.id), simple = P('simple'), cl = claseDe(s);
   return '<button class="sal ' + cl + (ui.nuevas.has(s.id) ? ' nueva' : '') + '" data-ver="' + esc(s.id) + '"><span class="top"><span class="num">' + esc(simple ? 'Para ' + s.recibe : s.numero) + '</span><span class="estado ' + cl + '">' + esc(estadoTxt(s)) + '</span></span>'
     + (ui.nuevas.has(s.id) ? '<span class="nueva-t">Nueva</span>' : '')
-    + '<span class="act">' + esc(s.actividad) + (!simple && !s.actividad_cod ? ' <span class="falta">sin código SAO</span>' : '') + '</span>'
+    + '<span class="act">' + esc(actTxt(s)) + (!simple && !s.actividad_cod ? ' <span class="falta">sin código SAO</span>' : '') + (!simple && sinInsumo(s) && !['Rechazada', 'Anulada'].includes(s.estado) ? ' <span class="falta">' + sinInsumo(s) + ' sin insumo</span>' : '') + '</span>'
     + (simple ? '' : '<span class="meta">Recoge ' + esc(s.recibe) + (s.centro ? ' · ' + esc(nombreCentro(s.centro)) : ' · <span class="falta">sin centro</span>') + '</span>')
     + '<span class="its">' + its.slice(0, 3).map(i => esc(fmt(i.cant) + ' ' + i.unidad + ' ' + i.material)).join(' · ') + (its.length > 3 ? ' y ' + (its.length - 3) + ' más' : '') + '</span>'
     + '<span class="pie">' + (simple ? 'N.º ' + esc(s.numero) : esc(s.creador)) + ' · ' + esc(cuando(s.fecha)) + (comsDe(s.id).length ? ' · ' + comsDe(s.id).length + ' comentario(s)' : '') + (pendientes.has(s.id) ? ' · <span class="pend">sin enviar</span>' : '') + '</span></button>';
@@ -1102,7 +1353,7 @@ function htmlAutorizar() {
 }
 function filtroTexto(l, q) {
   const p = norm(q).split(/\s+/).filter(Boolean); if (!p.length) return l;
-  return l.filter(s => { const t = norm(s.numero + ' ' + s.recibe + ' ' + s.creador + ' ' + s.actividad + ' ' + itemsDe(s.id).map(i => i.material).join(' ')); return p.every(x => t.includes(x)); });
+  return l.filter(s => { const t = norm(s.numero + ' ' + s.recibe + ' ' + s.creador + ' ' + actTxt(s) + ' ' + itemsDe(s.id).map(i => i.material + ' ' + (i.texto || '') + ' ' + (i.insumo || '')).join(' ')); return p.every(x => t.includes(x)); });
 }
 function htmlAlmacen() {
   const grupos = { entregar: ['Por entregar', 'Autorizada'], sao: ['Para SAO', 'Entregada'], espera: ['Esperando visto bueno', 'Por autorizar'] };
@@ -1122,25 +1373,25 @@ function htmlListaAlm(l) {
 const SEP = '\u0001';
 function totales(sals, campo) {
   const t = {};
-  sals.forEach(s => itemsDe(s.id).forEach(i => { const k = i.material + SEP + i.unidad; t[k] = (t[k] || 0) + (Number(i[campo]) || 0); }));
-  return Object.keys(t).sort((a, b) => a.localeCompare(b, 'es')).map(k => { const x = k.split(SEP); return { material: x[0], unidad: x[1], cant: t[k] }; });
+  sals.forEach(s => itemsDe(s.id).forEach(i => { const k = i.material + SEP + i.unidad + SEP + (i.insumo || ''); t[k] = (t[k] || 0) + (Number(i[campo]) || 0); }));
+  return Object.keys(t).sort((a, b) => a.localeCompare(b, 'es')).map(k => { const x = k.split(SEP); return { material: x[0], unidad: x[1], insumo: x[2], cant: t[k] }; });
 }
 function porActividad(l) {
   const g = {};
   l.forEach(s => { const k = s.centro + SEP + (s.actividad_cod || ('?' + s.actividad)); (g[k] = g[k] || { k, centro: s.centro, cod: s.actividad_cod, act: s.actividad, sal: [] }).sal.push(s); });
   return Object.values(g).sort((a, b) => (a.cod && a.centro ? 1 : 0) - (b.cod && b.centro ? 1 : 0) || nombreCentro(a.centro).localeCompare(nombreCentro(b.centro), 'es') || String(a.cod).localeCompare(String(b.cod), 'es', { numeric: true }));
 }
-const tituloGrupo = g => '<p class="g-t"><b>' + (g.cod ? esc(g.cod) + ' · ' : '') + esc(g.act) + '</b><small>' + (g.centro ? esc(nombreCentro(g.centro)) : '<span class="falta">sin centro de costo</span>') + ' · ' + g.sal.length + ' salida(s)</small></p>';
-const tablaTotales = (filas, titulo) => '<table><thead><tr><th>Material</th><th class="n">' + titulo + '</th></tr></thead><tbody>' + filas.map(r => '<tr><td>' + esc(r.material) + '</td><td class="n">' + esc(fmt(r.cant) + ' ' + r.unidad) + '</td></tr>').join('') + '</tbody></table>';
+const tituloGrupo = g => '<p class="g-t"><b>' + (g.cod ? esc(g.cod) + ' · ' : '') + esc(g.act || 'Actividad por definir') + '</b><small>' + (g.centro ? esc(nombreCentro(g.centro)) : '<span class="falta">sin centro de costo</span>') + ' · ' + g.sal.length + ' salida(s)</small></p>';
+const tablaTotales = (filas, titulo) => '<table><thead><tr><th>Material</th><th class="n">' + titulo + '</th></tr></thead><tbody>' + filas.map(r => '<tr><td>' + esc(r.material) + (r.insumo ? '<span class="cod-i">Insumo ' + esc(r.insumo) + '</span>' : '<span class="cod-i"><span class="falta">sin insumo SAO</span></span>') + '</td><td class="n">' + esc(fmt(r.cant) + ' ' + r.unidad) + '</td></tr>').join('') + '</tbody></table>';
 function htmlPorImputar(l) {
   if (!l.length) return '<div class="vacio">No hay entregas pendientes de pasar a SAO.</div>';
   const imp = P('imputar'), gs = porActividad(l);
   ui.sel.forEach(id => { if (!l.some(s => s.id === id)) ui.sel.delete(id); });
   let h = '<p class="muted chico">' + l.length + ' salida(s) entregadas sin imputar, agrupadas por actividad con lo que de verdad salió del almacén.' + (imp ? ' Marca las que pasaste a SAO y ponles el consecutivo de una vez.' : '') + '</p>';
   h += gs.map(g => {
-    const lista = g.cod && g.centro;
+    const sinIns = g.sal.filter(s => sinInsumo(s)).length, lista = g.cod && g.centro && !sinIns;
     return '<div class="tarjeta grupo' + (lista ? '' : ' incompleto') + '">' + tituloGrupo(g)
-      + (lista ? '' : '<div class="aviso mal">Le falta ' + (g.centro ? 'el código de actividad de SAO' : 'el centro de costo') + '. Ábrela y usa "Corregir actividad" antes de imputar.</div>')
+      + (lista ? '' : '<div class="aviso mal">' + (!g.centro ? 'Le falta el centro de costo. ' : !g.cod ? 'Le falta el código de actividad de SAO: ábrela y usa "Corregir actividad". ' : '') + (sinIns ? sinIns + ' salida(s) con materiales sin enlazar a su insumo de SAO: ábrelas y enlázalos.' : '') + '</div>')
       + tablaTotales(totales(g.sal, 'cant_ent'), 'Entregado')
       + '<div class="sal-mini">' + antiguas(g.sal).map(s => '<div class="fila-sel">' + (imp && lista ? '<label class="marca chica"><input type="checkbox" data-sel="' + esc(s.id) + '"' + (ui.sel.has(s.id) ? ' checked' : '') + '><span>' + esc(s.numero) + '</span></label>' : '<span class="num-s">' + esc(s.numero) + '</span>')
         + '<button class="btn sec" data-ver="' + esc(s.id) + '">Ver</button></div>').join('') + '</div>'
@@ -1186,6 +1437,17 @@ function filtrarConsulta(sinEstado) {
     return (!c.desde || d >= c.desde) && (!c.hasta || d <= c.hasta) && (sinEstado || !c.estado || s.estado === c.estado) && (!c.centro || s.centro === c.centro);
   }), c.q));
 }
+const RANGOS = { hoy: 'Hoy', d7: '7 días', d30: '30 días', mes: 'Este mes', otro: 'Escoger fechas' };
+function ponerRango(k) {
+  const c = ui.con, hoy = new Date(); c.rango = k;
+  if (k === 'hoy') { c.desde = hoyISO(); c.hasta = hoyISO(); }
+  else if (k === 'd7' || k === 'd30') { c.desde = hoyISO(new Date(Date.now() - (+k.slice(1) - 1) * 864e5)); c.hasta = hoyISO(); }
+  else if (k === 'mes') { c.desde = hoyISO(new Date(hoy.getFullYear(), hoy.getMonth(), 1)); c.hasta = hoyISO(); }
+}
+function textoFechas(c) {
+  const f = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ''); return m ? (+m[3]) + ' ' + MESES[+m[2] - 1] + ' ' + m[1] : ''; };
+  return c.desde === c.hasta ? f(c.desde) : 'Del ' + f(c.desde) + ' al ' + f(c.hasta);
+}
 const VISTAS = { lista: 'Lista', porimp: 'Por imputar', imput: 'Imputadas', act: 'Por actividad', mat: 'Por material' };
 function salidasVista() {
   const v = P('consolidado') ? ui.conv : 'lista', t = filtrarConsulta(v !== 'lista');
@@ -1199,8 +1461,10 @@ function htmlConsulta() {
   const cuenta = e => filtrarConsulta(true).filter(s => s.estado === e).length;
   let h = '<h1>' + (cons ? 'Consolidado' : 'Consulta') + '</h1>';
   if (cons) h += '<div class="chips">' + Object.keys(VISTAS).map(k => '<button class="chip' + (v === k ? ' on' : '') + '" data-conv="' + k + '">' + VISTAS[k] + '</button>').join('') + '</div>';
-  h += '<div class="tarjeta"><div class="fila2"><div><label for="c-d">Desde</label><input type="date" id="c-d" data-con="desde" value="' + esc(c.desde) + '"></div><div><label for="c-h">Hasta</label><input type="date" id="c-h" data-con="hasta" value="' + esc(c.hasta) + '"></div></div>'
-    + '<div class="fila2" style="margin-top:10px">' + (v === 'lista' ? '<div><label for="c-e">Estado</label><select id="c-e" data-con="estado"><option value="">Todos</option>' + ESTADOS.map(e => '<option' + (c.estado === e ? ' selected' : '') + '>' + e + '</option>').join('') + '</select></div>' : '')
+  h += '<div class="tarjeta"><p class="paso">Fechas</p><div class="chips" style="margin-bottom:0">' + Object.keys(RANGOS).map(k => '<button class="chip' + (c.rango === k ? ' on' : '') + '" data-rango="' + k + '">' + RANGOS[k] + '</button>').join('') + '</div>'
+    + (c.rango === 'otro' ? '<div class="fechas"><div><label for="c-d">Desde</label><input type="date" id="c-d" data-con="desde" value="' + esc(c.desde) + '"></div><div><label for="c-h">Hasta</label><input type="date" id="c-h" data-con="hasta" value="' + esc(c.hasta) + '"></div></div>'
+      : '<p class="muted chico" style="margin:8px 0 0">' + esc(textoFechas(c)) + '</p>')
+    + '<div class="fila2" style="margin-top:14px">' + (v === 'lista' ? '<div><label for="c-e">Estado</label><select id="c-e" data-con="estado"><option value="">Todos</option>' + ESTADOS.map(e => '<option' + (c.estado === e ? ' selected' : '') + '>' + e + '</option>').join('') + '</select></div>' : '')
     + '<div' + (v === 'lista' ? '' : ' style="grid-column:1/-1"') + '><label for="c-c">Centro</label><select id="c-c" data-con="centro"><option value="">Todos</option>' + vista.centros.map(x => '<option value="' + esc(x.codigo) + '"' + (c.centro === x.codigo ? ' selected' : '') + '>' + esc(x.nombre) + '</option>').join('') + '</select></div></div>'
     + '<label for="c-q" style="margin-top:10px">Buscar</label><input type="search" id="c-q" data-con="q" value="' + esc(c.q) + '" placeholder="Número, persona, actividad o material" autocomplete="off"></div>';
   h += '<div class="resumen"><div><b>' + cuenta('Por autorizar') + '</b><span>Por autorizar</span></div><div><b>' + cuenta('Autorizada') + '</b><span>Por entregar</span></div><div><b>' + cuenta('Entregada') + '</b><span>Falta SAO</span></div></div>';
@@ -1217,8 +1481,8 @@ function csv() {
   const num = v => (v === '' || v == null) ? '' : String(v).replace('.', ',');
   const v = P('consolidado') ? ui.conv : 'lista', l = salidasVista();
   if (v === 'act') {
-    const f = ['centro;actividad_cod;actividad;material;unidad;cant_ent'];
-    porActividad(l).forEach(g => totales(g.sal, 'cant_ent').forEach(r => f.push([cel(g.centro), cel(g.cod), cel(g.act), cel(r.material), cel(r.unidad), num(r.cant)].join(';'))));
+    const f = ['centro;actividad_cod;actividad;insumo;material;unidad;cant_ent'];
+    porActividad(l).forEach(g => totales(g.sal, 'cant_ent').forEach(r => f.push([cel(g.centro), cel(g.cod), cel(g.act), cel(r.insumo), cel(r.material), cel(r.unidad), num(r.cant)].join(';'))));
     return f.join('\r\n');
   }
   if (v === 'mat') {
@@ -1228,7 +1492,7 @@ function csv() {
     Object.values(t).forEach(r => f.push([cel(r[0]), cel(r[1]), num(r[2]), num(r[3])].join(';')));
     return f.join('\r\n');
   }
-  const col = ['numero', 'fecha', 'estado', 'centro', 'actividad_cod', 'actividad', 'recibe', 'creador', 'autorizo', 'f_autorizo', 'entrego', 'f_entrego', 'sao', 'imputo', 'f_imputo', 'material', 'unidad', 'cant', 'cant_ent', 'nota', 'motivo'];
+  const col = ['numero', 'fecha', 'estado', 'centro', 'actividad_cod', 'actividad', 'recibe', 'creador', 'autorizo', 'f_autorizo', 'entrego', 'f_entrego', 'sao', 'imputo', 'f_imputo', 'insumo', 'material', 'unidad', 'cant', 'cant_ent', 'texto', 'enlazo', 'nota', 'motivo'];
   const filas = [col.join(';')];
   l.forEach(s => itemsDe(s.id).forEach(i => filas.push(col.map(c => c === 'cant' || c === 'cant_ent' ? num(i[c]) : cel(c in i && c !== 'numero' ? i[c] : s[c])).join(';'))));
   return filas.join('\r\n');
@@ -1251,12 +1515,23 @@ function htmlAdmin() {
     return '<h1>Mi equipo</h1><p class="muted chico">Aquí creas y cambias a maestros, SISO y almacenistas: su código, su clave, si sus salidas necesitan tu visto bueno y si pueden entrar. Los demás roles los asigna el administrador o costos.</p>'
       + '<button class="btn pri ancho" data-persona="" style="margin-bottom:12px">+ Agregar persona</button>' + htmlListaPersonas();
   }
-  const sec = { personas: 'Personas', centros: 'Centros de costo', actividades: 'Actividades' };
+  const sec = { personas: 'Personas', centros: 'Centros de costo', actividades: 'Actividades', insumos: 'Insumos' };
   let h = '<h1>Administración</h1><div class="chips">' + Object.keys(sec).map(k => '<button class="chip' + (ui.adm === k ? ' on' : '') + '" data-adm="' + k + '">' + sec[k] + '</button>').join('') + '</div>';
   if (ui.adm === 'personas') {
     h += '<button class="btn pri ancho" data-persona="" style="margin-bottom:12px">+ Agregar persona</button>' + htmlListaPersonas();
   } else if (ui.adm === 'centros') {
     h += '<button class="btn pri ancho" data-centro-ed="" style="margin-bottom:12px">+ Agregar centro de costo</button><div class="opciones lista-adm">' + vista.centros.map(c => '<button class="op" data-centro-ed="' + esc(c.codigo) + '"><span><b>' + esc(c.nombre) + '</b><small>' + esc(c.codigo) + '</small></span>' + (c.activo ? '' : '<span class="estado e-an">Inactivo</span>') + '</button>').join('') + '</div>';
+  } else if (ui.adm === 'insumos') {
+    const ins = vista.insumos || [], q = ui.admQ.trim();
+    const l = q ? buscarInsumos(q, 60).map(z => z.x) : ins.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).slice(0, 60);
+    const al = (vista.alias || []).filter(a => a.tipo === 'insumo').sort((a, b) => (b.veces || 0) - (a.veces || 0));
+    const porCod = {}; ins.forEach(x => { porCod[x.codigo] = x; });
+    h += '<div class="aviso info">' + ins.length + ' insumos activos' + (base.cat ? ' · última carga ' + esc(cuando(fechaLocal(new Date(base.cat)))) : '') + '. Cuando lleguen materiales nuevos a obra, vuelve a pegar el inventario de SAO.</div>'
+      + '<button class="btn pri ancho" data-imp-ins style="margin-bottom:12px">Pegar inventario de SAO</button>'
+      + '<input type="search" id="adm-q" value="' + esc(ui.admQ) + '" placeholder="Buscar insumo (prueba con errores: cemeto, puntilla)" autocomplete="off" style="margin-bottom:12px">'
+      + '<div class="opciones lista-adm">' + l.map(x => '<div class="op"><span><b>' + esc(x.nombre) + '</b><small>' + esc(x.codigo) + ' · ' + esc(x.unidad) + (x.saldo !== '' && x.saldo != null ? ' · saldo ' + esc(fmt(x.saldo)) : '') + '</small></span></div>').join('') + '</div>'
+      + (al.length ? '<h2>Lo que la app ya aprendió</h2><p class="muted chico">Cómo escriben en obra cada insumo, según lo que enlazó el almacén.</p><div class="tarjeta"><table><thead><tr><th>Escriben</th><th>Es el insumo</th></tr></thead><tbody>'
+        + al.slice(0, 80).map(a => '<tr><td>"' + esc(a.texto) + '"<span class="cod-i">' + ((a.veces || 0) === 1 ? '1 vez' : (a.veces || 0) + ' veces') + '</span></td><td>' + esc(a.codigo) + (porCod[a.codigo] ? ' ' + esc(porCod[a.codigo].nombre) : '') + '</td></tr>').join('') + '</tbody></table></div>' : '');
   } else {
     const p = norm(ui.admQ).split(/\s+/).filter(Boolean);
     const l = vista.actividades.filter(a => { const t = norm(a.codigo + ' ' + a.nombre); return p.every(x => t.includes(x)); }).sort((a, b) => String(a.codigo).localeCompare(String(b.codigo), 'es', { numeric: true }));
@@ -1333,6 +1608,40 @@ function editarActividad(cod) {
     + '<label class="marca" style="margin-top:12px"><input type="checkbox" id="aa-a"' + (a.activa ? ' checked' : '') + '>Activa</label><button class="btn pri ancho" type="submit">Guardar</button></form>');
   $('#f-act', m.el).addEventListener('submit', e => { e.preventDefault(); if (accion('actividad_guardar', { actividad: { codigo: $('#aa-c', m.el).value, nombre: $('#aa-n', m.el).value, centro: $('#aa-x', m.el).value, activa: $('#aa-a', m.el).checked } })) { m.cerrar(); toast('Guardado.', 'ok'); } });
 }
+// Número copiado de Excel: "1.200,5", "1,200.5", "2,5", "2.5" o "1.200" (miles)
+function numeroPegado(v) {
+  let t = String(v == null ? '' : v).replace(/[\s$]/g, '');
+  if (!t) return '';
+  if (t.includes('.') && t.includes(',')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  else if (t.includes(',')) t = /^-?\d{1,3}(,\d{3})+$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  const n = Number(t); return isFinite(n) ? String(n) : '';
+}
+// Pegar el inventario de SAO (tal cual se copia del Excel "Estado del inventario") o 3 columnas: código, nombre, unidad
+function importarInsumos() {
+  const m = modal('<h2 style="margin-top:0">Pegar inventario de SAO</h2><p class="muted chico">Abre en Excel el "Estado del inventario" de SAO, selecciona desde el encabezado (Insumo, Nombre, Und…) hasta la última fila, copia y pega aquí. También sirve una lista de tres columnas: código, nombre y unidad.</p>'
+    + '<textarea id="imp" rows="8" placeholder="Insumo&#9;Nombre&#9;Und&#9;…&#9;Saldo&#10;09353&#9;Cemento gris…&#9;Und&#9;…&#9;120"></textarea><p id="imp-v" class="muted chico" style="margin-top:8px"></p>'
+    + '<label class="marca"><input type="checkbox" id="imp-r" checked>Los que no estén en esta lista quedan inactivos (ya no salen al buscar)</label>'
+    + '<button class="btn pri ancho" id="imp-ok">Cargar insumos</button>');
+  const leer = () => {
+    const filas = $('#imp', m.el).value.split(/\r?\n/).map(l => l.split('\t').map(x => x.trim())).filter(f => f.some(Boolean));
+    let col = { cod: 0, nom: 1, und: 2, saldo: -1 }, desde = 0;
+    const cab = filas.findIndex(f => /^insumo$/i.test(f[0] || '') || /^c[oó]digo$/i.test(f[0] || ''));
+    if (cab >= 0) {
+      const c = filas[cab].map(x => norm(x));
+      col = { cod: 0, nom: Math.max(1, c.indexOf('nombre')), und: c.findIndex(x => x === 'und' || x === 'unidad'), saldo: c.indexOf('saldo') };
+      if (col.und < 0) col.und = 2; desde = cab + 1;
+    }
+    return filas.slice(desde).filter(f => /^[A-Za-z0-9.\-]{2,}$/.test(f[col.cod] || '') && f[col.nom])
+      .map(f => ({ codigo: f[col.cod], nombre: f[col.nom], unidad: (f[col.und] || 'und').toLowerCase(), saldo: col.saldo >= 0 ? numeroPegado(f[col.saldo]) : '' }));
+  };
+  $('#imp', m.el).addEventListener('input', () => { const l = leer(); $('#imp-v', m.el).textContent = l.length ? l.length + ' insumos. Primero: ' + l[0].codigo + ' · ' + l[0].nombre + ' (' + l[0].unidad + ')' : 'No reconozco insumos todavía.'; });
+  $('#imp-ok', m.el).addEventListener('click', () => {
+    const l = leer(); if (!l.length) { toast('Pega primero el inventario.', 'error'); return; }
+    const r = accion('insumos_importar', { lista: l, reemplazar: $('#imp-r', m.el).checked });
+    if (r) { indiceIns = null; m.cerrar(); toast(r.cantidad + ' insumos cargados' + (r.inactivos ? ', ' + r.inactivos + ' quedaron inactivos' : '') + '.', 'ok'); }
+  });
+}
 function importarActividades() {
   const m = modal('<h2 style="margin-top:0">Pegar actividades</h2><p class="muted chico">Copia de Excel o del exporte de SAO dos columnas: código y nombre. Una actividad por renglón. Si el código ya existe, se actualiza el nombre.</p>'
     + '<textarea id="imp" rows="8" placeholder="05.01&#9;Pañete de muros&#10;05.02&#9;Pañete de culatas"></textarea><p id="imp-v" class="muted chico" style="margin-top:8px"></p><button class="btn pri ancho" id="imp-ok">Cargar actividades</button>');
@@ -1361,7 +1670,7 @@ function pintarDetalle() {
   let h = '<p style="margin:4px 50px 12px 0"><span class="estado grande ' + claseDe(s) + '">' + esc(estadoTxt(s)) + '</span>' + (pendientes.has(s.id) ? ' <span class="pend chico">sin enviar</span>' : '') + '</p>'
     + htmlFormato(s, simple);
   const extras = (simple ? '' : (s.centro ? '<dt>Centro</dt><dd>' + esc(nombreCentro(s.centro)) + '</dd>' : '<dt>Centro</dt><dd><span class="falta">sin centro de costo</span></dd>')
-    + '<dt>Actividad</dt><dd>' + esc(s.actividad) + (s.actividad_cod ? ' <span class="muted">(' + esc(s.actividad_cod) + ')</span>' : ' <span class="falta">sin código SAO</span>') + '</dd>')
+    + '<dt>Actividad</dt><dd>' + esc(actTxt(s)) + (s.actividad_cod ? ' <span class="muted">(' + esc(s.actividad_cod) + ')</span>' : ' <span class="falta">sin código SAO</span>') + '</dd>')
     + (s.motivo ? '<dt>Motivo</dt><dd>' + esc(s.motivo) + '</dd>' : '') + (s.sao && !simple ? '<dt>Consecutivo SAO</dt><dd>' + esc(s.sao) + '</dd>' : '');
   if (extras) h += '<dl class="datos">' + extras + '</dl>';
   h += '<h2>Recorrido</h2><ul class="linea"><li>Otorgó ' + esc(s.creador) + ', ' + esc(cuando(s.fecha)) + '</li>'
@@ -1369,6 +1678,15 @@ function pintarDetalle() {
     + (s.entrego ? '<li>Entregó ' + esc(s.entrego) + ', ' + esc(cuando(s.f_entrego)) + (s.obs_entrega ? ': ' + esc(s.obs_entrega) : '') + '</li>' : '')
     + (s.imputo && !simple ? '<li>Imputó en SAO ' + esc(s.imputo) + ', ' + esc(cuando(s.f_imputo)) + '</li>' : '')
     + (s.estado === 'Anulada' ? '<li>Anulada</li>' : '') + '</ul>';
+  // Enlazar cada material con su insumo de SAO (lo hace el almacenista; también quien corrige)
+  if (!simple && (P('entregar') || P('corregir')) && ['Por autorizar', 'Autorizada', 'Entregada'].includes(s.estado) && its.length) {
+    const faltan = its.filter(i => !i.insumo).length;
+    h += '<h2>Insumos de SAO</h2>' + (faltan ? '<p class="muted chico">' + faltan + ' material(es) escritos a mano. Enlázalos con el insumo de SAO: la próxima vez la app los sugiere sola.</p>' : '')
+      + its.map(i => '<div class="enl' + (i.insumo ? '' : ' falta-b') + '">'
+        + (i.insumo ? '<p><b>' + esc(i.material) + '</b><span class="cod-i">Insumo ' + esc(i.insumo) + ' · ' + esc(fmt(i.cant)) + ' ' + esc(i.unidad) + (i.texto ? ' · escrito "' + esc(i.texto) + '"' : '') + (i.enlazo ? ' · enlazó ' + esc(i.enlazo) : '') + '</span></p>'
+          : '<p>Escrito por ' + esc(s.creador) + ': <b>"' + esc(i.texto || i.material) + '"</b><span class="cod-i">' + esc(fmt(i.cant)) + ' ' + esc(i.unidad) + '</span></p>')
+        + '<button class="btn ' + (i.insumo ? 'sec' : 'pri') + ' ancho" data-enlazar="' + esc(i.id) + '">' + (i.insumo ? 'Cambiar insumo' : 'Enlazar con insumo de SAO') + '</button></div>').join('');
+  }
   // Acciones según el rol y el estado
   if (P('autorizar') && s.estado === 'Por autorizar') h += '<div class="acciones" style="margin:0 0 10px"><button class="btn ok" data-aut="' + esc(s.id) + '">Autorizar</button><button class="btn sec" data-rech="' + esc(s.id) + '">Rechazar</button></div>';
   if (P('entregar') && s.estado === 'Autorizada') {
@@ -1376,9 +1694,9 @@ function pintarDetalle() {
       + '<label for="en-obs" style="margin-top:8px">Observación (si hace falta)</label><input id="en-obs" placeholder="Ej.: faltó arena, llega el jueves" autocomplete="off"><button class="btn ok ancho" style="margin-top:12px" data-entregar="' + esc(s.id) + '">Confirmar entrega</button>'
       + '<button class="btn sec ancho" style="margin-top:8px" data-sinmat="' + esc(s.id) + '">No hay nada de este material</button></div>';
   }
-  if (P('imputar') && s.estado === 'Entregada') h += (s.centro && s.actividad_cod)
+  if (P('imputar') && s.estado === 'Entregada') h += (s.centro && s.actividad_cod && !sinInsumo(s))
     ? '<div class="tarjeta"><h2 style="margin-top:0">Imputar en SAO</h2><label for="sao">Consecutivo de SAO</label><input id="sao" inputmode="numeric" autocomplete="off"><button class="btn azul ancho" style="margin-top:12px" data-imputar="' + esc(s.id) + '">Marcar imputada en SAO</button></div>'
-    : '<div class="aviso mal">Para imputarla en SAO le falta ' + (s.centro ? 'el código de actividad' : 'el centro de costo') + '. Usa "Corregir actividad".</div>';
+    : '<div class="aviso mal">Para imputarla en SAO le falta ' + faltaParaSAO(s) + '.</div>';
   h += htmlCompartir(s);
   const extra = [];
   if (P('corregir') && ['Por autorizar', 'Autorizada', 'Entregada'].includes(s.estado)) extra.push('<button class="btn sec" data-corregir="' + esc(s.id) + '">Corregir actividad</button>');
@@ -1388,6 +1706,48 @@ function pintarDetalle() {
   h += '<h2>Comentarios</h2>' + (cs.length ? cs.map(c => '<div class="com"><b>' + esc(c.persona) + ' · ' + esc(cuando(c.fecha)) + '</b>' + esc(c.texto) + '</div>').join('') : '<p class="muted chico">Aquí conversan almacén, residente, dirección y costos sobre esta salida.</p>')
     + '<textarea id="com-t" rows="2" placeholder="Escribe un comentario"></textarea><button class="btn sec ancho" style="margin-top:8px" data-comentar="' + esc(s.id) + '">Enviar comentario</button>';
   detalle.el.innerHTML = h;
+}
+function faltaParaSAO(s) {
+  const f = [];
+  if (!s.centro) f.push('el centro de costo'); else if (!s.actividad_cod) f.push('el código de actividad (usa "Corregir actividad")');
+  const n = sinInsumo(s); if (n) f.push('enlazar ' + n + ' material(es) con su insumo de SAO');
+  return f.join(' y ');
+}
+// Ventana para escoger el insumo de SAO de un material escrito a mano
+function enlazar(itemId) {
+  const it = vista.items.find(i => i.id === itemId); if (!it) return;
+  const s = vista.salidas.find(x => x.id === it.salida_id), escrito = it.texto || it.material;
+  const sug = aliasDe('insumo', escrito);
+  const m = modal('<h2 style="margin-top:0">Enlazar con insumo de SAO</h2><p class="muted chico">Escrito: <b>"' + esc(escrito) + '"</b> · ' + esc(fmt(it.cant)) + ' ' + esc(it.unidad) + '</p>'
+    + '<input type="search" id="en-q" value="' + esc(escrito) + '" placeholder="Buscar insumo por nombre o código" autocomplete="off"><div id="en-r" style="margin-top:10px"></div><div id="en-c"></div>');
+  let elegido = null;
+  const pinta = () => {
+    const q = $('#en-q', m.el).value, r = buscarInsumos(q, 10);
+    if (sug && !r.some(z => z.x.codigo === sug.codigo)) { const x = (vista.insumos || []).find(z => z.codigo === sug.codigo); if (x) r.unshift({ x, alias: sug.texto }); }
+    $('#en-r', m.el).innerHTML = r.length ? '<div class="opciones">' + r.map(z => '<button type="button" class="op' + (elegido && elegido.codigo === z.x.codigo ? ' on' : '') + '" data-pick="' + esc(z.x.codigo) + '"><b>' + esc(z.x.nombre) + '</b><small>' + esc(z.x.codigo) + ' · ' + esc(z.x.unidad)
+      + (z.x.saldo !== '' && z.x.saldo != null ? ' · saldo SAO ' + esc(fmt(z.x.saldo)) : '') + (z.alias ? ' · <i>ya enlazado antes como "' + esc(z.alias) + '"</i>' : '') + '</small></button>').join('') + '</div>'
+      : '<p class="muted">No encontré ese insumo. Prueba con otra palabra o con el código. Si es un material nuevo, pídele a costos que lo cree en SAO y lo cargue en la app.</p>';
+  };
+  const pintaCant = () => {
+    if (!elegido) { $('#en-c', m.el).innerHTML = ''; return; }
+    const otra = claveTexto(elegido.unidad) !== claveTexto(it.unidad), ent = s.estado === 'Entregada';
+    $('#en-c', m.el).innerHTML = (otra ? '<div class="aviso">Pidieron ' + esc(fmt(it.cant)) + ' ' + esc(it.unidad) + ', pero en SAO este insumo va en <b>' + esc(elegido.unidad) + '</b>. Escribe las cantidades en ' + esc(elegido.unidad) + '.</div>'
+      + '<label for="en-cp">Cantidad pedida en ' + esc(elegido.unidad) + '</label><input id="en-cp" inputmode="decimal" autocomplete="off">'
+      + (ent ? '<label for="en-ce" style="margin-top:8px">Cantidad entregada en ' + esc(elegido.unidad) + '</label><input id="en-ce" inputmode="decimal" autocomplete="off">' : '') : '')
+      + '<button class="btn pri ancho" style="margin-top:12px" id="en-ok">Enlazar con ' + esc(elegido.codigo) + '</button>';
+  };
+  pinta();
+  m.el.addEventListener('input', e => { if (e.target.id === 'en-q') pinta(); });
+  m.el.addEventListener('click', e => {
+    const b = e.target.closest('[data-pick]');
+    if (b) { elegido = (vista.insumos || []).find(z => z.codigo === b.dataset.pick); pinta(); pintaCant(); const c = $('#en-cp', m.el) || $('#en-ok', m.el); if (c) setTimeout(() => c.focus(), 50); return; }
+    if (e.target.id === 'en-ok' && elegido) {
+      const datos = { salida_id: s.id, item_id: it.id, insumo: elegido.codigo, id: uid('C') };
+      const cp = $('#en-cp', m.el), ce = $('#en-ce', m.el);
+      if (cp) datos.cant = cp.value; if (ce) datos.cant_ent = ce.value;
+      if (accion('enlazar', datos)) { m.cerrar(); toast('Enlazado. La próxima vez la app lo sugiere sola.', 'ok'); pintarDetalle(); }
+    }
+  });
 }
 async function rechazar(id) {
   const m = await pedirTexto('¿Por qué la rechazas?', 'Motivo (lo ve quien la otorgó)', { si: 'Rechazar', peligro: true });
@@ -1409,8 +1769,13 @@ async function entregar(id) {
 function corregir(id) {
   const s = vista.salidas.find(x => x.id === id); if (!s) return;
   const sel = { centro: s.centro, codigo: s.actividad_cod, nombre: s.actividad };
+  // Si alguien ya convirtió este mismo texto en una actividad de SAO, se propone de una vez
+  const ap = !s.actividad_cod && s.actividad ? aliasDe('actividad', s.actividad) : null;
+  const apA = ap && vista.actividades.find(a => a.codigo === ap.codigo);
+  if (apA) { sel.codigo = apA.codigo; sel.nombre = apA.nombre; if (!sel.centro && apA.centro) sel.centro = apA.centro; }
   if (!sel.centro && vista.centros.filter(c => c.activo).length === 1) sel.centro = vista.centros.find(c => c.activo).codigo;
-  const m = modal('<h2 style="margin-top:0">Corregir imputación</h2><p class="muted chico">Salida ' + esc(s.numero) + '. El cambio queda anotado en los comentarios.</p><div class="chips" id="co-c"></div><input type="search" id="co-q" placeholder="Buscar actividad" autocomplete="off"><div id="co-r" style="margin-top:10px"></div>'
+  const m = modal('<h2 style="margin-top:0">Corregir imputación</h2><p class="muted chico">Salida ' + esc(s.numero) + '. El cambio queda anotado en los comentarios.</p>'
+    + (s.actividad && !s.actividad_cod ? '<p class="chico">El maestro escribió: <b>"' + esc(s.actividad) + '"</b>' + (apA ? '<br>Ya se había imputado antes a <b>' + esc(apA.codigo + ' ' + apA.nombre) + '</b> (quedó escogida).' : '') + '</p>' : (!s.actividad ? '<p class="chico">El maestro la dejó para que la definas tú.</p>' : '')) + '<div class="chips" id="co-c"></div><input type="search" id="co-q" placeholder="Buscar actividad" autocomplete="off"><div id="co-r" style="margin-top:10px"></div>'
     + '<label for="co-m" style="margin-top:12px">Motivo (opcional)</label><input id="co-m" autocomplete="off"><button class="btn pri ancho" style="margin-top:12px" id="co-ok">Guardar cambio</button>');
   const pinta = () => {
     $('#co-c', m.el).innerHTML = vista.centros.filter(c => c.activo || c.codigo === sel.centro).map(c => '<button type="button" class="chip' + (sel.centro === c.codigo ? ' on' : '') + '" data-cc="' + esc(c.codigo) + '">' + esc(c.nombre) + '</button>').join('');
@@ -1468,11 +1833,20 @@ document.addEventListener('click', async e => {
   if ('demo' in d) { t.disabled = true; try { await entrar(d.demo, '1234'); } catch (x) { toast(x.message, 'error'); t.disabled = false; } return; }
   if ('ver' in d) { verSalida(d.ver); return; }
   if ('centro' in d) { borrador.centro = (P('simple') && borrador.centro === d.centro) ? '' : d.centro; const a = vista.actividades.find(x => x.codigo === borrador.actividad_cod); if (a && a.centro && a.centro !== d.centro) { borrador.actividad = ''; borrador.actividad_cod = ''; } guardarBorrador(); pintarApp(); return; }
-  if ('act' in d && $('#app').contains(t)) { const a = vista.actividades.find(x => x.codigo === d.act); if (a) { borrador.actividad = a.nombre; borrador.actividad_cod = a.codigo; guardarBorrador(); pintarApp(); } return; }
-  if ('actLibre' in d) { borrador.libre = true; borrador.actividad = ''; borrador.actividad_cod = ''; guardarBorrador(); pintarApp(); setTimeout(() => { const q = $('[data-b="actividad"]'); if (q) q.focus(); }, 50); return; }
+  if ('act' in d && $('#app').contains(t)) { const a = vista.actividades.find(x => x.codigo === d.act); if (a) { borrador.actividad = a.nombre; borrador.actividad_cod = a.codigo; borrador.nosabe = false; guardarBorrador(); pintarApp(); } return; }
+  if ('actNose' in d) { borrador.nosabe = true; borrador.libre = false; borrador.actividad = ''; borrador.actividad_cod = ''; guardarBorrador(); pintarApp(); return; }
+  if ('mat' in d && 'ins' in d && borrador) {
+    const it = borrador.items[+d.mat], x = (vista.insumos || []).find(z => z.codigo === d.ins); if (!it || !x) return;
+    Object.assign(it, { insumo: x.codigo, material: x.nombre, unidad: x.unidad, libre: false, q: '' });
+    guardarBorrador(); pintarApp(); setTimeout(() => { const c = $('#c' + d.mat); if (c) c.focus(); }, 50); return;
+  }
+  if ('matCambiar' in d) { Object.assign(borrador.items[+d.matCambiar], { insumo: '', material: '', unidad: '', libre: false, q: '' }); guardarBorrador(); pintarApp(); setTimeout(() => { const q = $('#mb' + d.matCambiar); if (q) q.focus(); }, 50); return; }
+  if ('matLibre' in d) { const it = borrador.items[+d.matLibre]; Object.assign(it, { insumo: '', material: it.q || '', unidad: '', libre: true, q: '' }); guardarBorrador(); pintarApp(); setTimeout(() => { const q = $('#m' + d.matLibre); if (q) q.focus(); }, 50); return; }
+  if ('matLista' in d) { const it = borrador.items[+d.matLista]; Object.assign(it, { insumo: '', q: it.material || '', material: '', unidad: '', libre: false }); guardarBorrador(); pintarApp(); setTimeout(() => { const q = $('#mb' + d.matLista); if (q) q.focus(); }, 50); return; }
+  if ('actLibre' in d) { borrador.libre = true; borrador.nosabe = false; borrador.actividad = ''; borrador.actividad_cod = ''; guardarBorrador(); pintarApp(); setTimeout(() => { const q = $('[data-b="actividad"]'); if (q) q.focus(); }, 50); return; }
   if ('actLista' in d) { borrador.libre = false; borrador.actividad = ''; borrador.actividad_cod = ''; guardarBorrador(); pintarApp(); return; }
-  if ('actCambiar' in d) { borrador.actividad = ''; borrador.actividad_cod = ''; guardarBorrador(); pintarApp(); setTimeout(() => { const q = $('#n-buscar'); if (q) q.focus(); }, 50); return; }
-  if ('agregar' in d) { borrador.items.push({ material: '', cant: '', unidad: '' }); guardarBorrador(); pintarApp(); const k = borrador.items.length - 1; setTimeout(() => { const i = $('#m' + k); if (i) i.focus(); }, 50); return; }
+  if ('actCambiar' in d) { borrador.actividad = ''; borrador.actividad_cod = ''; borrador.nosabe = false; guardarBorrador(); pintarApp(); setTimeout(() => { const q = $('#n-buscar'); if (q) q.focus(); }, 50); return; }
+  if ('agregar' in d) { borrador.items.push(itemVacio()); guardarBorrador(); pintarApp(); const k = borrador.items.length - 1; setTimeout(() => { const i = $('#mb' + k) || $('#m' + k); if (i) i.focus(); }, 50); return; }
   if ('quitar' in d) { const i = +d.quitar, it = borrador.items[i]; if ((it.material || it.cant) && !(await confirmar('¿Quitar "' + (it.material || 'material ' + (i + 1)) + '" de la salida?', { si: 'Quitar', peligro: true }))) return; borrador.items.splice(i, 1); guardarBorrador(); pintarApp(); return; }
   if ('otorgar' in d) { if (t.disabled) return; t.disabled = true; try { otorgar(); } finally { t.disabled = false; } return; }
   if ('otra' in d) { ui.hecha = null; pintarApp(); window.scrollTo(0, 0); return; }
@@ -1480,7 +1854,8 @@ document.addEventListener('click', async e => {
   if ('mis' in d) { ui.mis = d.mis; pintarApp(); return; }
   if ('alm' in d) { ui.alm = d.alm; pintarApp(); return; }
   if ('conv' in d) { ui.conv = d.conv; pintarApp(); return; }
-  if ('selg' in d) { porActividad(vista.salidas.filter(s => s.estado === 'Entregada')).forEach(g => { if (g.k === d.selg) g.sal.forEach(s => ui.sel.add(s.id)); }); pintarApp(); return; }
+  if ('rango' in d) { ponerRango(d.rango); pintarApp(); return; }
+  if ('selg' in d) { porActividad(vista.salidas.filter(s => s.estado === 'Entregada')).forEach(g => { if (g.k === d.selg) g.sal.forEach(s => { if (!sinInsumo(s)) ui.sel.add(s.id); }); }); pintarApp(); return; }
   if ('lote' in d) { if (t.disabled) return; t.disabled = true; try { await imputarLote(); } finally { t.disabled = false; } return; }
   if ('sinmat' in d) { const m = await pedirTexto('¿Qué material no hay?', 'Lo ve quien otorgó la salida', { si: 'Avisar y cerrar la salida', peligro: true }); if (m && accion('sin_material', { salida_id: d.sinmat, motivo: m })) { toast('Avisado: la salida quedó cerrada por falta de material.', 'ok'); pintarDetalle(); } return; }
   if ('adm' in d) { ui.adm = d.adm; pintarApp(); return; }
@@ -1489,6 +1864,7 @@ document.addEventListener('click', async e => {
   if ('entregar' in d) { if (t.disabled) return; t.disabled = true; try { await entregar(d.entregar); } finally { t.disabled = false; } return; }
   if ('imputar' in d) { const v = $('#sao', detalle.el).value; if (accion('imputar', { salida_id: d.imputar, sao: v })) { toast('Marcada como imputada en SAO.', 'ok'); pintarDetalle(); } return; }
   if ('corregir' in d) { corregir(d.corregir); return; }
+  if ('enlazar' in d) { enlazar(d.enlazar); return; }
   if ('anular' in d) { const m = await pedirTexto('¿Por qué se anula la salida?', 'Motivo', { si: 'Anular', peligro: true }); if (m && accion('anular', { salida_id: d.anular, motivo: m })) { toast('Anulada.', 'ok'); pintarDetalle(); } return; }
   if ('comentar' in d) { const ta = $('#com-t', detalle.el); if (accion('comentar', { salida_id: d.comentar, texto: ta.value, id: uid('C') })) pintarDetalle(); return; }
   if ('csv' in d) {
@@ -1502,11 +1878,13 @@ document.addEventListener('click', async e => {
   if ('centroEd' in d) { editarCentro(d.centroEd); return; }
   if ('actEd' in d) { editarActividad(d.actEd); return; }
   if ('importar' in d) { importarActividades(); return; }
+  if ('impIns' in d) { importarInsumos(); return; }
 });
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
   if (d.b && borrador) { borrador[d.b] = t.value; guardarBorrador(); return; }
-  if (d.it != null && borrador) { borrador.items[+d.it][d.f] = t.value; guardarBorrador(); return; }
+  if (d.it != null && borrador) { borrador.items[+d.it][d.f] = t.value; guardarBorrador(); if (d.f === 'material') { const m = $('#ms' + d.it); if (m) m.innerHTML = htmlSugLibre(+d.it, t.value); } return; }
+  if (d.mbus != null && borrador) { const it = borrador.items[+d.mbus]; it.q = t.value; guardarBorrador(); const r = $('#mr' + d.mbus); if (r) r.innerHTML = htmlResMat(+d.mbus, t.value); return; }
   if (t.id === 'n-buscar') { $('#n-res').innerHTML = htmlBuscarAct(borrador.centro, t.value, ''); return; }
   if (t.id === 'alm-q') { ui.almQ = t.value; const g = { entregar: 'Autorizada', sao: 'Entregada', espera: 'Por autorizar' }[ui.alm]; $('#alm-l').innerHTML = htmlListaAlm(antiguas(filtroTexto(vista.salidas.filter(s => s.estado === g), ui.almQ))); return; }
   if (t.id === 'adm-q') { ui.admQ = t.value; const pos = t.selectionStart; pintarApp(); const q = $('#adm-q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} return; }

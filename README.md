@@ -74,6 +74,17 @@ Subir `index.html`, `manifest.webmanifest`, `sw.js` y los íconos a un repositor
 - "Tiempo real" quiere decir que el celular del almacén pregunta cada 15 segundos mientras la app está abierta. Apps Script no puede mandar notificaciones con la app cerrada; para eso haría falta otro servicio.
 - Ese ritmo de consultas usa más cuota de Apps Script. Si la hoja se pone lenta, se sube el intervalo en `app` (buscar "cada 15 segundos").
 
+## Notas de la 0.3.0
+
+- **Insumos de SAO:** costos (o el administrador) pega el "Estado del inventario" de SAO en Admin → Insumos. Se puede volver a pegar cada vez que lleguen materiales nuevos; lo que ya no aparece queda inactivo.
+- **El maestro busca el material** sin importar tildes, orden de palabras ni errores de ortografía ("cemeto" encuentra cemento; "puntilla" encuentra clavo). La unidad sale del insumo. Si no lo encuentra, lo escribe como lo conoce y escoge la unidad de una lista.
+- **El almacenista enlaza** lo escrito a mano con el insumo de SAO (en el detalle de la salida). Si la unidad cambia, pide las cantidades en la unidad de SAO. La app **aprende** cada enlace y la próxima vez lo sugiere sola. Lo aprendido se ve en Admin → Insumos.
+- **La actividad puede quedar "por definir"** cuando la otorga un maestro o SISO. El residente la define con "Corregir actividad"; si el maestro la escribió a mano, la app también aprende esa equivalencia.
+- **Para imputar en SAO** se exige centro de costo, código de actividad e insumos enlazados.
+- **Consolidado:** fechas con botones rápidos (hoy, 7 días, 30 días, este mes) y fechas a escoger una debajo de la otra.
+- **Sincronización sin saltos:** mientras sincroniza solo gira el ícono del botón de estado; la pantalla no se vuelve a dibujar si no llegó nada nuevo y se queda en el mismo lugar.
+- **Code.gs 0.3.0:** hojas nuevas "Insumos" y "Alias" y columnas nuevas al final de "Items". Se crean solas; no hay que mover nada en la hoja.
+
 ## Notas de la 0.2.2
 
 - Todo sobre fondo blanco con la paleta de SAO: el morado ya no se usa de fondo y la app no cambia a modo oscuro (se lee mejor al sol).

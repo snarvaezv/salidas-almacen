@@ -74,9 +74,13 @@ Subir `index.html`, `manifest.webmanifest`, `sw.js` y los íconos a un repositor
 - "Tiempo real" quiere decir que el celular del almacén pregunta cada 15 segundos mientras la app está abierta. Apps Script no puede mandar notificaciones con la app cerrada; para eso haría falta otro servicio.
 - Ese ritmo de consultas usa más cuota de Apps Script. Si la hoja se pone lenta, se sube el intervalo en `app` (buscar "cada 15 segundos").
 
+## Notas de la 0.2.1
+
+- El detalle de cada salida y la pantalla "Salida lista" se ven como el talonario físico FTTC014: encabezado con logo, código, versión y fecha del formato, número en rojo, tabla de cantidad pedida y despachada, y casillas de "Autorizado por" y "Recibí".
+- El encabezado se cambia en `FORMATO`, al inicio de la parte de pantallas de `index.html` (título, código, versión, fecha y logo). Así sirve para otra obra.
+
 ## Pendiente para versiones siguientes
 
 - Cruzar con el exporte de SAO para encontrar salidas entregadas que no se imputaron.
 - Catálogo de materiales con código SAO (hoy el material es texto libre con sugerencias).
 - Firma o foto del trabajador al recibir.
-- Ajustar el desprendible a la foto del talonario físico.
